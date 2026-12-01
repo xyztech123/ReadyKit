@@ -1,26 +1,276 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --canvas: #0c0e12;
+  --surface: #13161c;
+  --surface-elevated: #181c24;
+  --border-hairline: #242933;
+  --text-primary: #f4f4f5;
+  --text-muted: #94a3b8;
+  --accent-amber: #f59e0b;
+  --accent-red: #ef4444;
+  --accent-emerald: #10b981;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-hairline: var(--border-hairline);
+  --color-primary: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-amber-signal: var(--accent-amber);
+  --color-red-signal: var(--accent-red);
+  --color-emerald-safe: var(--accent-emerald);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html,
+body {
+  background-color: var(--canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: pan-x pan-y;
+}
+
+.scroll-tabs {
+  touch-action: pan-x;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.tabs-scrollbar::-webkit-scrollbar {
+  height: 5px;
+}
+.tabs-scrollbar::-webkit-scrollbar-track {
+  background: #13161c;
+  border-radius: 9999px;
+}
+.tabs-scrollbar::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+.tabs-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #475569;
+}
+
+.no-number-spin::-webkit-inner-spin-button,
+.no-number-spin::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.no-number-spin {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars for instrument panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0c0e12;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #242933;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Print stylesheet: isolate Emergency Medical ID Card for crisp lamination printout */
+@media print {
+  @page {
+    size: auto;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #09090b !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only-card-wrapper {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .print-card {
+    background: #ffffff !important;
+    color: #09090b !important;
+    border: 2px solid #09090b !important;
+    box-shadow: none !important;
+    max-width: 105mm !important;
+    width: 100% !important;
+    page-break-inside: avoid !important;
+  }
+
+  .print-card * {
+    color: #09090b !important;
+    border-color: #d4d4d8 !important;
+  }
+
+  .print-card .print-badge-red {
+    background: #dc2626 !important;
+    color: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Printable Go-Bag packing manifest */
+  .print-manifest {
+    display: block !important;
+    background: #ffffff !important;
+    color: #09090b !important;
+    padding: 16px !important;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ── Professional Tactical / Instrument-Grade Animations ── */
+
+/* Smooth tactile checkmark confirmation */
+@keyframes checkmark-settle {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.7;
+  }
+  60% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.anim-check-settle {
+  animation: checkmark-settle 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Crisp slide and fade for completion cards */
+@keyframes manifest-reveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-manifest-reveal {
+  animation: manifest-reveal 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Tactical status radar pulse (calm, non-distracting) */
+@keyframes beacon-ping {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  75%, 100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.anim-beacon-ping {
+  animation: beacon-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Subtle progress bar completion sheen */
+@keyframes sheen-pass {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.anim-sheen {
+  background: linear-gradient(
+    90deg,
+    #10b981 0%,
+    #34d399 50%,
+    #10b981 100%
+  );
+  background-size: 200% 100%;
+  animation: sheen-pass 3s ease infinite;
+}
+
+/* AI calculation scanner sweep & telemetry animations */
+@keyframes ai-scan-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.anim-ai-scan {
+  animation: ai-scan-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes ai-bar-wave {
+  0%, 100% {
+    transform: scaleY(0.35);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+.anim-ai-bar {
+  transform-origin: bottom;
+  animation: ai-bar-wave 0.9s ease-in-out infinite;
+}
+
+@keyframes ai-card-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.anim-ai-card {
+  opacity: 0;
+  animation: ai-card-enter 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

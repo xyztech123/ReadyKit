@@ -1,0 +1,816 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import QRCode from "qrcode";
+import {
+  Printer,
+  Download,
+  PhoneCall,
+  HeartPulse,
+  MapPin,
+  RotateCcw,
+  ShieldAlert,
+  WifiOff,
+  ChevronDown,
+  ChevronUp,
+  ArrowRight,
+  ArrowLeft,
+  Pill,
+  HelpCircle,
+  Cpu,
+} from "lucide-react";
+import { useLocalStorageState } from "@/lib/use-local-storage";
+import type { BloodGroup, MedicalIdProfile } from "@/types/aapda";
+
+const STORAGE_MED_ID_KEY = "aapda_medical_id_v1";
+const STORAGE_MED_STEP_KEY = "readykit_medid_step_v1";
+const STORAGE_MED_HOWTO_KEY = "readykit_medid_howto_v1";
+const STORAGE_MED_RAW_KEY = "readykit_medid_raw_v1";
+const CARD_ID = "RK-ID-2026";
+
+const BLOOD_GROUPS: BloodGroup[] = [
+  "O+",
+  "O-",
+  "A+",
+  "A-",
+  "B+",
+  "B-",
+  "AB+",
+  "AB-",
+];
+
+const GENDER_OPTIONS = ["Male", "Female", "Other"] as const;
+
+const DEFAULT_PROFILE: MedicalIdProfile = {
+  fullName: "Aarav Sharma",
+  age: "16",
+  gender: "Male",
+  bloodGroup: "O+",
+  allergies: "Penicillin allergy, Peanut sensitivity",
+  medications: "Salbutamol inhaler (for mild asthma)",
+  emergencyContactName: "Rajesh Sharma (Father)",
+  emergencyPhone: "+91 98110 42710",
+  secondaryContact: "Meera Sharma (Mother) | +91 98110 42711",
+  location: "Varanasi, Uttar Pradesh",
+};
+
+const EMPTY_PROFILE: MedicalIdProfile = {
+  fullName: "",
+  age: "",
+  gender: "",
+  bloodGroup: "O+",
+  allergies: "",
+  medications: "",
+  emergencyContactName: "",
+  emergencyPhone: "",
+  secondaryContact: "",
+  location: "",
+};
+
+function buildOfflineQrPayload(p: MedicalIdProfile): string {
+  const name = (p.fullName ?? "").trim() || "NOT SPECIFIED";
+  const age = (p.age ?? "").trim() ? `${(p.age ?? "").trim()} yrs` : "N/A";
+  const gender = (p.gender ?? "").trim();
+  const blood = p.bloodGroup || "O+";
+  const allergies = (p.allergies ?? "").trim() || "None reported";
+  const meds = (p.medications ?? "").trim() || "None reported";
+  const iceName = (p.emergencyContactName ?? "").trim() || "ICE Contact";
+  const icePhone = (p.emergencyPhone ?? "").trim() || "N/A";
+  const backup = (p.secondaryContact ?? "").trim();
+  const loc = (p.location ?? "").trim() || "N/A";
+
+  const lines = [
+    "EMERGENCY MEDICAL ID",
+    `NAME: ${name} (${age}${gender ? `, ${gender}` : ""})`,
+    `BLOOD GROUP: ${blood}`,
+    `ALLERGIES: ${allergies}`,
+    `MEDICINES: ${meds}`,
+    `ICE 1: ${iceName} | ${icePhone}`,
+  ];
+
+  if (backup) lines.push(`ICE 2: ${backup}`);
+  lines.push(`LOCATION: ${loc}`);
+
+  return lines.join("\n");
+}
+
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+  maxLines: number
+): number {
+  const words = text.split(/\s+/);
+  let line = "";
+  let lineCount = 0;
+
+  for (let i = 0; i < words.length; i++) {
+    const testLine = line ? `${line} ${words[i]}` : words[i];
+    if (ctx.measureText(testLine).width > maxWidth && line) {
+      ctx.fillText(line, x, y + lineCount * lineHeight);
+      line = words[i];
+      lineCount++;
+      if (lineCount >= maxLines - 1) {
+        const remaining = [line, ...words.slice(i + 1)].join(" ");
+        let clipped = remaining;
+        while (ctx.measureText(clipped + "...").width > maxWidth && clipped.length > 0) {
+          clipped = clipped.slice(0, -1);
+        }
+        ctx.fillText(clipped === remaining ? clipped : `${clipped}...`, x, y + lineCount * lineHeight);
+        return y + (lineCount + 1) * lineHeight;
+      }
+    } else {
+      line = testLine;
+    }
+  }
+  if (line) {
+    ctx.fillText(line, x, y + lineCount * lineHeight);
+    lineCount++;
+  }
+  return y + lineCount * lineHeight;
+}
+
+export function MedicalIdModule() {
+  const [step, setStep] = useLocalStorageState<1 | 2>(STORAGE_MED_STEP_KEY, 1);
+  const [profile, setProfile] = useLocalStorageState<MedicalIdProfile>(
+    STORAGE_MED_ID_KEY,
+    DEFAULT_PROFILE
+  );
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [qrError, setQrError] = useState<string | null>(null);
+  const [showHowToUse, setShowHowToUse] = useLocalStorageState<boolean>(
+    STORAGE_MED_HOWTO_KEY,
+    false
+  );
+  const [showRawPayload, setShowRawPayload] = useLocalStorageState<boolean>(
+    STORAGE_MED_RAW_KEY,
+    false
+  );
+  const [isGeneratingCard, setIsGeneratingCard] = useState(false);
+  const genTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (genTimerRef.current !== null) {
+        window.clearTimeout(genTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleGenerateCard = useCallback(() => {
+    if (genTimerRef.current !== null) {
+      window.clearTimeout(genTimerRef.current);
+    }
+    setStep(2);
+    setIsGeneratingCard(true);
+    genTimerRef.current = window.setTimeout(() => {
+      setIsGeneratingCard(false);
+      genTimerRef.current = null;
+    }, 850);
+  }, [setStep]);
+
+  const qrPayload = useMemo(() => buildOfflineQrPayload(profile), [profile]);
+
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(qrPayload, {
+      errorCorrectionLevel: "M",
+      margin: 2,
+      width: 280,
+      color: {
+        dark: "#09090B",
+        light: "#FFFFFF",
+      },
+    })
+      .then((url) => {
+        if (active) {
+          setQrDataUrl(url);
+          setQrError(null);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setQrError("Shorten text slightly to generate QR.");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [qrPayload]);
+
+  const updateField = <K extends keyof MedicalIdProfile>(key: K, value: MedicalIdProfile[K]) => {
+    setProfile((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleDownloadPng = () => {
+    if (!qrDataUrl) return;
+
+    const canvas = document.createElement("canvas");
+    const width = 960;
+    const height = 640;
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.fillStyle = "#0F1218";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(12, 12, width - 24, height - 24);
+
+    ctx.fillStyle = "#DC2626";
+    ctx.fillRect(14, 14, width - 28, 72);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 25px sans-serif";
+    ctx.fillText("EMERGENCY MEDICAL ID  ·  OFFLINE ICE CARD", 40, 58);
+
+    ctx.font = "bold 17px monospace";
+    ctx.textAlign = "right";
+    ctx.fillText("READYKIT", width - 40, 58);
+    ctx.textAlign = "left";
+
+    // Blood Group Box
+    ctx.fillStyle = "#181C24";
+    ctx.fillRect(40, 108, 148, 106);
+    ctx.strokeStyle = "#EF4444";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(40, 108, 148, 106);
+
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "bold 13px monospace";
+    ctx.fillText("BLOOD GROUP", 56, 136);
+    ctx.fillStyle = "#EF4444";
+    ctx.font = "bold 44px monospace";
+    ctx.fillText(profile.bloodGroup || "N/A", 56, 194);
+
+    // Name, Age, Gender, Location
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "bold 13px monospace";
+    ctx.fillText("FULL NAME & DETAILS", 208, 128);
+    ctx.fillStyle = "#F4F4F5";
+    ctx.font = "bold 28px sans-serif";
+    const displayName = (profile.fullName ?? "").trim() || "NOT SPECIFIED";
+    wrapCanvasText(ctx, displayName, 208, 162, 405, 32, 1);
+
+    const ageStr = (profile.age ?? "").trim() ? `${(profile.age ?? "").trim()} yrs` : "Age N/A";
+    const genderStr = (profile.gender ?? "").trim() ? ` · ${(profile.gender ?? "").trim()}` : "";
+    ctx.fillStyle = "#CBD5E1";
+    ctx.font = "16px monospace";
+    ctx.fillText(`${ageStr}${genderStr}`, 208, 190);
+
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "16px sans-serif";
+    ctx.fillText(`LOC: ${(profile.location ?? "").trim() || "Not specified"}`, 208, 214);
+
+    // Allergies
+    ctx.fillStyle = "#F59E0B";
+    ctx.font = "bold 13px monospace";
+    ctx.fillText("ALLERGIES / SENSITIVITIES", 40, 248);
+    ctx.fillStyle = "#F4F4F5";
+    ctx.font = "19px sans-serif";
+    wrapCanvasText(
+      ctx,
+      (profile.allergies ?? "").trim() || "None reported",
+      40,
+      276,
+      570,
+      25,
+      2
+    );
+
+    // Daily Medicines
+    ctx.fillStyle = "#38BDF8";
+    ctx.font = "bold 13px monospace";
+    ctx.fillText("DAILY MEDICINES & CONDITIONS", 40, 344);
+    ctx.fillStyle = "#F4F4F5";
+    ctx.font = "19px sans-serif";
+    wrapCanvasText(
+      ctx,
+      (profile.medications ?? "").trim() || "None reported",
+      40,
+      372,
+      570,
+      25,
+      2
+    );
+
+    // ICE Contacts Box
+    ctx.fillStyle = "#181C24";
+    ctx.fillRect(40, 434, 570, 98);
+    ctx.strokeStyle = "#10B981";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(40, 434, 570, 98);
+
+    ctx.fillStyle = "#10B981";
+    ctx.font = "bold 13px monospace";
+    ctx.fillText("IN CASE OF EMERGENCY (ICE)", 58, 458);
+    ctx.fillStyle = "#F4F4F5";
+    ctx.font = "bold 19px sans-serif";
+    ctx.fillText(
+      `${(profile.emergencyContactName ?? "").trim() || "Emergency Contact"}  ·  ${
+        (profile.emergencyPhone ?? "").trim() || "Phone not set"
+      }`,
+      58,
+      488
+    );
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "16px sans-serif";
+    ctx.fillText(
+      `Backup: ${(profile.secondaryContact ?? "").trim() || "Not specified"}`,
+      58,
+      516
+    );
+
+    const qrImg = new Image();
+    qrImg.onload = () => {
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(644, 108, 276, 276);
+      ctx.drawImage(qrImg, 654, 118, 256, 256);
+
+      ctx.fillStyle = "#94A3B8";
+      ctx.font = "bold 13px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("SCAN OFFLINE (PLAIN TEXT)", 782, 414);
+      ctx.fillText("NO INTERNET REQUIRED", 782, 436);
+      ctx.fillStyle = "#64748B";
+      ctx.font = "12px monospace";
+      ctx.fillText("ECC LEVEL M · READYKIT", 782, 598);
+      ctx.textAlign = "left";
+
+      const safeFileSlug = ((profile.fullName ?? "").trim() || "card")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+
+      const link = document.createElement("a");
+      link.download = `readykit-medical-id-${safeFileSlug || "card"}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    };
+    qrImg.src = qrDataUrl;
+  };
+
+  // STEP 1: CLEAN FOCUSED FORM
+  if (step === 1) {
+    return (
+      <section className="mx-auto max-w-xl rounded-2xl border border-[#242933] bg-[#13161C] p-4 sm:p-8 no-print">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="font-mono text-xs uppercase tracking-wider text-amber-400">
+              Step 1 of 2 · Offline QR Card
+            </div>
+            <h2 className="mt-1 text-xl font-bold text-[#F4F4F5] sm:text-2xl">
+              Enter Medical Details
+            </h2>
+            <p className="mt-1 text-sm text-[#94A3B8]">
+              Stored directly inside a plain-text QR code—readable in Airplane Mode.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setProfile(DEFAULT_PROFILE)}
+              className="min-h-[40px] rounded-lg border border-[#242933] bg-[#0C0E12] px-3 py-1.5 text-xs text-[#94A3B8] hover:text-[#F4F4F5]"
+            >
+              Sample
+            </button>
+            <button
+              type="button"
+              aria-label="Clear form"
+              onClick={() => setProfile(EMPTY_PROFILE)}
+              className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#242933] bg-[#0C0E12] text-[#94A3B8] hover:text-[#F4F4F5]"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-6 space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+            <div className="sm:col-span-2">
+              <label htmlFor="med-name" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+                Full Name
+              </label>
+              <input
+                id="med-name"
+                type="text"
+                maxLength={60}
+                value={profile.fullName}
+                onChange={(e) => updateField("fullName", e.target.value)}
+                placeholder="e.g. Aarav Sharma"
+                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="med-age" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+                Age
+              </label>
+              <input
+                id="med-age"
+                type="text"
+                inputMode="numeric"
+                maxLength={4}
+                value={profile.age}
+                onChange={(e) => updateField("age", e.target.value)}
+                placeholder="16"
+                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 font-mono text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="med-gender" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+                Gender
+              </label>
+              <select
+                id="med-gender"
+                value={profile.gender ?? ""}
+                onChange={(e) => updateField("gender", e.target.value)}
+                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3 py-2.5 text-base text-[#F4F4F5] focus:border-amber-500 focus:outline-none sm:text-sm"
+              >
+                <option value="">Select</option>
+                {GENDER_OPTIONS.map((g) => (
+                  <option key={g} value={g}>
+                    {g}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <span className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+              Blood Group
+            </span>
+            <div className="grid grid-cols-4 gap-2">
+              {BLOOD_GROUPS.map((bg) => {
+                const active = profile.bloodGroup === bg;
+                return (
+                  <button
+                    key={bg}
+                    type="button"
+                    onClick={() => updateField("bloodGroup", bg)}
+                    className={`min-h-[44px] rounded-lg border py-2.5 font-mono text-sm font-semibold transition-colors active:scale-95 ${
+                      active
+                        ? "border-red-500/70 bg-red-500/15 text-red-300"
+                        : "border-[#242933] bg-[#0C0E12] text-[#94A3B8] hover:text-[#F4F4F5]"
+                    }`}
+                  >
+                    {bg}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="med-allergies" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+              Allergies (Medicine / Food)
+            </label>
+            <textarea
+              id="med-allergies"
+              rows={2}
+              maxLength={120}
+              value={profile.allergies}
+              onChange={(e) => updateField("allergies", e.target.value)}
+              placeholder="e.g. Penicillin allergy, Peanut sensitivity"
+              className="w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="med-medications" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+              Daily Medicines &amp; Medical Conditions
+            </label>
+            <textarea
+              id="med-medications"
+              rows={2}
+              maxLength={140}
+              value={profile.medications ?? ""}
+              onChange={(e) => updateField("medications", e.target.value)}
+              placeholder="e.g. Salbutamol inhaler (Asthma), Insulin, BP medicine"
+              className="w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="med-ice-name" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+                Primary Emergency Contact
+              </label>
+              <input
+                id="med-ice-name"
+                type="text"
+                maxLength={50}
+                value={profile.emergencyContactName}
+                onChange={(e) => updateField("emergencyContactName", e.target.value)}
+                placeholder="Rajesh Sharma (Father)"
+                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="med-ice-phone" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+                Primary Emergency Phone
+              </label>
+              <input
+                id="med-ice-phone"
+                type="tel"
+                maxLength={24}
+                value={profile.emergencyPhone}
+                onChange={(e) => updateField("emergencyPhone", e.target.value)}
+                placeholder="+91 98110 42710"
+                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 font-mono text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="med-ice-secondary" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+                Backup Contact (Name &amp; Phone)
+              </label>
+              <input
+                id="med-ice-secondary"
+                type="text"
+                maxLength={70}
+                value={profile.secondaryContact ?? ""}
+                onChange={(e) => updateField("secondaryContact", e.target.value)}
+                placeholder="Meera Sharma | +91 98110 42711"
+                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="med-location" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+                Home City / Village
+              </label>
+              <input
+                id="med-location"
+                type="text"
+                maxLength={60}
+                value={profile.location}
+                onChange={(e) => updateField("location", e.target.value)}
+                placeholder="e.g. Varanasi, Uttar Pradesh"
+                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+              />
+            </div>
+          </div>
+
+
+        </div>
+
+        <div className="mt-7">
+          <button
+            type="button"
+            onClick={handleGenerateCard}
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 py-3.5 text-sm font-semibold text-[#0C0E12] transition-colors hover:bg-amber-400 active:scale-[0.99]"
+          >
+            <span>Generate Offline QR Card</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  // STEP 2: SCANNABLE CARD & EXPORT
+  if (isGeneratingCard) {
+    return (
+      <section className="mx-auto max-w-2xl py-2 no-print">
+        <div className="relative overflow-hidden rounded-2xl border border-[#242933] bg-[#13161C] p-6 sm:p-8">
+          <div className="pointer-events-none absolute top-0 left-0 h-0.5 w-1/3 bg-amber-400 anim-ai-scan" />
+          <div className="flex items-center gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-400">
+              <Cpu className="h-5 w-5 animate-spin" />
+            </div>
+            <div>
+              <div className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-400">
+                Preparing Offline Card
+              </div>
+              <h2 className="mt-0.5 text-lg font-bold text-[#F4F4F5] sm:text-xl">
+                Building scannable QR code...
+              </h2>
+            </div>
+          </div>
+          <p className="mt-4 font-mono text-xs text-[#94A3B8]">
+            Packing {qrPayload.length} bytes of plain text for offline camera scans.
+          </p>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <div className="anim-manifest-reveal mx-auto max-w-2xl space-y-5 py-1 sm:py-2">
+      <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-between no-print">
+        <button
+          type="button"
+          onClick={() => setStep(1)}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#242933] bg-[#13161C] px-4 py-2.5 text-sm font-medium text-[#F4F4F5] hover:border-[#334155]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Edit Details</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#242933] bg-[#13161C] px-4 py-2.5 text-sm font-medium text-[#F4F4F5] hover:border-amber-500/50 sm:ml-auto"
+        >
+          <Printer className="h-4 w-4" />
+          <span>Print Card</span>
+        </button>
+        <button
+          type="button"
+          onClick={handleDownloadPng}
+          disabled={!qrDataUrl}
+          className="col-span-2 inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-[#0C0E12] hover:bg-amber-400 active:scale-[0.99] disabled:opacity-50 sm:col-span-1 sm:min-h-[44px]"
+        >
+          <Download className="h-4 w-4" />
+          <span>Download PNG</span>
+        </button>
+      </div>
+
+      {/* Printable ID Card */}
+      <div className="print-only-card-wrapper">
+        <article className="print-card overflow-hidden rounded-2xl border border-[#242933] bg-[#13161C] shadow-xl">
+          <div className="print-badge-red flex items-center justify-between bg-red-600 px-4 py-3 text-white sm:px-6 sm:py-3.5">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="h-4 w-4 shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wider sm:text-sm">
+                Emergency Medical ID
+              </span>
+            </div>
+            <span className="font-mono text-xs font-semibold">{CARD_ID}</span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-12 sm:gap-5 sm:p-6">
+            <div className="space-y-3 sm:col-span-7">
+              <div className="flex items-center gap-4">
+                <div className="flex h-16 w-20 shrink-0 flex-col items-center justify-center rounded-xl border border-red-500/50 bg-[#0C0E12] text-center">
+                  <span className="font-mono text-[10px] uppercase text-[#94A3B8]">Blood</span>
+                  <span className="font-mono text-2xl font-bold text-red-400">
+                    {profile.bloodGroup}
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <h3 className="truncate text-xl font-bold text-[#F4F4F5]">
+                    {(profile.fullName ?? "").trim() || "NOT SPECIFIED"}
+                  </h3>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#94A3B8]">
+                    <span className="font-mono">
+                      Age: {(profile.age ?? "").trim() || "N/A"}
+                      {(profile.gender ?? "").trim() ? ` · ${(profile.gender ?? "").trim()}` : ""}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5" />
+                      {(profile.location ?? "").trim() || "Location N/A"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-xl bg-[#0C0E12] p-3.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-400">
+                  <HeartPulse className="h-4 w-4" />
+                  <span>Allergies</span>
+                </div>
+                <p className="mt-1 text-sm leading-relaxed text-[#F4F4F5]">
+                  {(profile.allergies ?? "").trim() || "None reported"}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#0C0E12] p-3.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-400">
+                  <Pill className="h-4 w-4" />
+                  <span>Daily Medicines &amp; Conditions</span>
+                </div>
+                <p className="mt-1 text-sm leading-relaxed text-[#F4F4F5]">
+                  {(profile.medications ?? "").trim() || "None reported"}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#0C0E12] p-3.5">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                  <PhoneCall className="h-4 w-4" />
+                  <span>Emergency Contacts</span>
+                </div>
+                <div className="mt-1 text-sm font-semibold text-[#F4F4F5]">
+                  {(profile.emergencyContactName ?? "").trim() || "Not specified"}
+                </div>
+                <div className="mt-0.5 font-mono text-base font-bold text-amber-400 tabular-nums">
+                  {(profile.emergencyPhone ?? "").trim() || "Phone not set"}
+                </div>
+                {(profile.secondaryContact ?? "").trim() && (
+                  <div className="mt-1.5 border-t border-[#242933] pt-1.5 text-xs text-[#94A3B8]">
+                    <span className="font-semibold text-[#F4F4F5]">Backup:</span>{" "}
+                    {(profile.secondaryContact ?? "").trim()}
+                  </div>
+                )}
+              </div>
+
+
+            </div>
+
+            <div className="flex flex-col items-center justify-center rounded-xl bg-[#0C0E12] p-5 sm:col-span-5">
+              {qrError ? (
+                <div className="text-center text-xs text-red-400">{qrError}</div>
+              ) : qrDataUrl ? (
+                <div className="rounded-lg bg-white p-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={qrDataUrl}
+                    alt="Scannable offline emergency medical QR code"
+                    className="h-48 w-48"
+                  />
+                </div>
+              ) : (
+                <div className="flex h-48 w-48 items-center justify-center text-xs text-[#94A3B8]">
+                  Generating QR...
+                </div>
+              )}
+              <div className="mt-3 flex items-center gap-1.5 font-mono text-xs text-emerald-400">
+                <WifiOff className="h-3.5 w-3.5" />
+                <span>Scan in Airplane Mode</span>
+              </div>
+              <p className="mt-1 text-center text-[11px] text-[#94A3B8]">
+                Contains blood group, allergies, daily medicines &amp; emergency contacts
+              </p>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div className="no-print space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <button
+            type="button"
+            onClick={() => setShowHowToUse((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-400 transition-colors hover:text-amber-300"
+          >
+            <HelpCircle className="h-4 w-4" />
+            <span>How to use</span>
+            {showHowToUse ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowRawPayload((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#94A3B8] hover:text-[#F4F4F5]"
+          >
+            {showRawPayload ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+            <span>
+              {showRawPayload ? "Hide" : "Inspect"} encoded offline QR text ({qrPayload.length} bytes)
+            </span>
+          </button>
+        </div>
+
+        {showHowToUse && (
+          <div className="rounded-xl border border-[#242933] bg-[#13161C] p-5 text-sm text-[#F4F4F5]">
+            <h3 className="text-sm font-semibold text-amber-400">
+              How to Use Your ReadyKit Offline QR Card &amp; App
+            </h3>
+            <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-[#CBD5E1]">
+              <li>
+                <span className="font-semibold text-[#F4F4F5]">1. Set as Phone Lock Screen Wallpaper:</span>{" "}
+                Click <span className="font-semibold text-[#F4F4F5]">Download PNG</span> and set the saved image as your phone&apos;s lock screen wallpaper. First responders can read your details and scan your QR without unlocking your phone.
+              </li>
+              <li>
+                <span className="font-semibold text-[#F4F4F5]">2. Print &amp; Carry in Wallet or Bag:</span>{" "}
+                Click <span className="font-semibold text-[#F4F4F5]">Print Card</span>, cut it out, and keep a copy inside your wallet, school bag, or emergency go-bag in case your phone battery runs out.
+              </li>
+              <li>
+                <span className="font-semibold text-[#F4F4F5]">3. Works 100% Offline (No Internet Needed):</span>{" "}
+                All medical info is saved inside the QR pattern as plain text. Any normal smartphone camera can scan and read it even in Airplane Mode or zero-network zones.
+              </li>
+              <li>
+                <span className="font-semibold text-[#F4F4F5]">4. Use the Full ReadyKit Toolkit:</span>{" "}
+                Plan drinking water, chlorine drops, food, and your go-bag checklist in{" "}
+                <span className="font-semibold text-[#F4F4F5]">Survival &amp; Water</span>, use{" "}
+                <span className="font-semibold text-[#F4F4F5]">Voice First-Aid</span> for hands-free spoken emergency steps, and generate a QR card here for every family member.
+              </li>
+            </ul>
+          </div>
+        )}
+
+        {showRawPayload && (
+          <pre className="overflow-x-auto rounded-xl border border-[#242933] bg-[#13161C] p-4 font-mono text-xs leading-relaxed text-[#F4F4F5]">
+            {qrPayload}
+          </pre>
+        )}
+      </div>
+    </div>
+  );
+}

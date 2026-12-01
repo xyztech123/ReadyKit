@@ -1,0 +1,528 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import QRCode from "qrcode";
+import {
+  PhoneCall,
+  Copy,
+  Check,
+  Plus,
+  Trash2,
+  ShieldAlert,
+  Flame,
+  Ambulance,
+  Siren,
+  LifeBuoy,
+  MessageSquareText,
+  QrCode,
+  X,
+} from "lucide-react";
+import { useLocalStorageState } from "@/lib/use-local-storage";
+import type { MedicalIdProfile } from "@/types/aapda";
+
+interface SavedContact {
+  id: string;
+  label: string;
+  phone: string;
+}
+
+interface CallScriptDraft {
+  location: string;
+  situation: string;
+  injured: string;
+  callerName: string;
+}
+
+const STORAGE_PERSONAL_NUMBERS_KEY = "readykit_personal_numbers_v1";
+const STORAGE_SCRIPT_DRAFT_KEY = "readykit_call_script_v1";
+const STORAGE_MED_ID_KEY = "aapda_medical_id_v1";
+
+const DEFAULT_SAVED_CONTACTS: SavedContact[] = [];
+const DEFAULT_SCRIPT_DRAFT: CallScriptDraft = {
+  location: "",
+  situation: "Medical emergency",
+  injured: "1 person",
+  callerName: "",
+};
+const EMPTY_MED_ID: MedicalIdProfile = {
+  fullName: "",
+  age: "",
+  bloodGroup: "O+",
+  allergies: "",
+  emergencyContactName: "",
+  emergencyPhone: "",
+  location: "",
+};
+
+const NATIONAL_HELPLINES = [
+  {
+    number: "112",
+    title: "National Emergency",
+    note: "Police, fire, or ambulance",
+    accent: "border-red-500/40 bg-red-500/10 text-red-400",
+    btn: "bg-red-600 hover:bg-red-500 text-white",
+    icon: ShieldAlert,
+  },
+  {
+    number: "108",
+    title: "Ambulance",
+    note: "Medical rescue & hospital",
+    accent: "border-emerald-500/40 bg-emerald-500/10 text-emerald-400",
+    btn: "bg-emerald-600 hover:bg-emerald-500 text-white",
+    icon: Ambulance,
+  },
+  {
+    number: "101",
+    title: "Fire & Rescue",
+    note: "Fire, gas leak, or trapped",
+    accent: "border-amber-500/40 bg-amber-500/10 text-amber-400",
+    btn: "bg-amber-500 hover:bg-amber-400 text-[#0C0E12]",
+    icon: Flame,
+  },
+  {
+    number: "100",
+    title: "Police",
+    note: "Safety threat or crime",
+    accent: "border-sky-500/40 bg-sky-500/10 text-sky-400",
+    btn: "bg-sky-600 hover:bg-sky-500 text-white",
+    icon: Siren,
+  },
+  {
+    number: "1078",
+    title: "NDRF Disaster",
+    note: "Flood, quake, collapse rescue",
+    accent: "border-amber-500/40 bg-amber-500/10 text-amber-400",
+    btn: "bg-amber-500 hover:bg-amber-400 text-[#0C0E12]",
+    icon: LifeBuoy,
+  },
+] as const;
+
+export function EmergencyCallsModule() {
+  const [contacts, setContacts] = useLocalStorageState<SavedContact[]>(
+    STORAGE_PERSONAL_NUMBERS_KEY,
+    DEFAULT_SAVED_CONTACTS
+  );
+  const [scriptDraft, setScriptDraft] = useLocalStorageState<CallScriptDraft>(
+    STORAGE_SCRIPT_DRAFT_KEY,
+    DEFAULT_SCRIPT_DRAFT
+  );
+  const [medProfile] = useLocalStorageState<MedicalIdProfile>(
+    STORAGE_MED_ID_KEY,
+    EMPTY_MED_ID
+  );
+
+  const [showAddForm, setShowAddForm] = useState(false);
+  const [newLabel, setNewLabel] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [qrTarget, setQrTarget] = useState<{ title: string; number: string } | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string>("");
+
+  useEffect(() => {
+    if (!qrTarget) return;
+    let active = true;
+    const cleanPhone = qrTarget.number.replace(/\s+/g, "");
+    QRCode.toDataURL(`tel:${cleanPhone}`, {
+      errorCorrectionLevel: "M",
+      margin: 2,
+      width: 220,
+      color: { dark: "#09090B", light: "#FFFFFF" },
+    })
+      .then((url) => {
+        if (active) setQrDataUrl(url);
+      })
+      .catch(() => {
+        if (active) setQrDataUrl("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [qrTarget]);
+
+  useEffect(() => {
+    if (!qrTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setQrTarget(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [qrTarget]);
+
+  const resolvedLocation =
+    scriptDraft.location.trim() || (medProfile.location ?? "").trim() || "Enter your area / landmark";
+  const resolvedName =
+    scriptDraft.callerName.trim() || (medProfile.fullName ?? "").trim() || "Your name";
+
+  const fullScript = [
+    `1. Where I am: ${resolvedLocation}`,
+    `2. Emergency: ${scriptDraft.situation.trim() || "Urgent help needed"}`,
+    `3. People hurt: ${scriptDraft.injured.trim() || "1 person"}`,
+    `4. My name: ${resolvedName}`,
+  ].join("\n");
+
+  const handleCopy = (key: string, value: string) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(value).catch(() => {});
+    }
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((prev) => (prev === key ? null : prev));
+    }, 1800);
+  };
+
+  const handleAddContact = (e: React.FormEvent) => {
+    e.preventDefault();
+    const label = newLabel.trim();
+    const phone = newPhone.trim();
+    if (!label || !phone) return;
+
+    setContacts((prev) => [
+      ...prev,
+      { id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, label, phone },
+    ]);
+    setNewLabel("");
+    setNewPhone("");
+    setShowAddForm(false);
+  };
+
+  const handleRemoveContact = (id: string) => {
+    setContacts((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  return (
+    <div className="space-y-8">
+      {/* National Helplines */}
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-xl font-semibold text-[#F4F4F5]">India Emergency Numbers</h2>
+          <p className="mt-1 text-sm text-[#94A3B8]">
+            Works without mobile data. Tap to dial or copy.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {NATIONAL_HELPLINES.map((item) => {
+            const Icon = item.icon;
+            const isCopied = copiedKey === item.number;
+            return (
+              <div
+                key={item.number}
+                className="flex flex-col justify-between gap-4 rounded-2xl border border-[#242933] bg-[#13161C] p-5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-mono text-3xl font-bold tracking-tight text-[#F4F4F5] tabular-nums">
+                      {item.number}
+                    </div>
+                    <div className="mt-1 text-sm font-semibold text-[#F4F4F5]">{item.title}</div>
+                    <p className="mt-0.5 text-xs text-[#94A3B8]">{item.note}</p>
+                  </div>
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${item.accent}`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <a
+                    href={`tel:${item.number}`}
+                    onClick={() => handleCopy(item.number, item.number)}
+                    className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors active:scale-[0.99] ${item.btn}`}
+                  >
+                    <PhoneCall className="h-4 w-4" />
+                    <span>Call {item.number}</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQrDataUrl("");
+                      setQrTarget({ title: item.title, number: item.number });
+                    }}
+                    aria-label={`Show QR to dial ${item.number}`}
+                    title="Scan on phone to dial"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#242933] bg-[#0C0E12] text-[#94A3B8] hover:border-amber-500/50 hover:text-amber-400"
+                  >
+                    <QrCode className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy(item.number, item.number)}
+                    aria-label={`Copy ${item.number}`}
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#242933] bg-[#0C0E12] text-[#94A3B8] hover:text-[#F4F4F5]"
+                  >
+                    {isCopied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Personal Saved Numbers */}
+      <section className="rounded-2xl border border-[#242933] bg-[#13161C] p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-[#F4F4F5]">My Saved Numbers</h2>
+            <p className="mt-0.5 text-xs text-[#94A3B8]">
+              Family, doctor, neighbour, or local police — saved offline.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAddForm((v) => !v)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-[#0C0E12] transition-colors hover:bg-amber-400"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{showAddForm ? "Close" : "Add Number"}</span>
+          </button>
+        </div>
+
+        {showAddForm && (
+          <form
+            onSubmit={handleAddContact}
+            className="mt-5 grid grid-cols-1 gap-3 rounded-xl border border-[#242933] bg-[#0C0E12] p-4 sm:grid-cols-12"
+          >
+            <input
+              type="text"
+              maxLength={40}
+              value={newLabel}
+              onChange={(e) => setNewLabel(e.target.value)}
+              placeholder="Name or role (e.g. Family Doctor)"
+              className="min-h-[44px] rounded-lg border border-[#242933] bg-[#13161C] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:col-span-5 sm:text-sm"
+            />
+            <input
+              type="tel"
+              maxLength={20}
+              value={newPhone}
+              onChange={(e) => setNewPhone(e.target.value)}
+              placeholder="Phone number"
+              className="min-h-[44px] rounded-lg border border-[#242933] bg-[#13161C] px-3.5 py-2.5 font-mono text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:col-span-5 sm:text-sm"
+            />
+            <button
+              type="submit"
+              disabled={!newLabel.trim() || !newPhone.trim()}
+              className="min-h-[44px] rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-[#0C0E12] hover:bg-amber-400 disabled:opacity-40 sm:col-span-2"
+            >
+              Save
+            </button>
+          </form>
+        )}
+
+        {contacts.length === 0 ? (
+          <p className="mt-5 text-sm text-[#94A3B8]">
+            No personal numbers added yet.
+          </p>
+        ) : (
+          <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {contacts.map((c) => (
+              <div
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#242933] bg-[#0C0E12] p-4"
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-semibold text-[#F4F4F5]">{c.label}</div>
+                  <div className="mt-0.5 truncate font-mono text-sm text-amber-400 tabular-nums">
+                    {c.phone}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <a
+                    href={`tel:${c.phone.replace(/\s+/g, "")}`}
+                    onClick={() => handleCopy(c.id, c.phone)}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+                  >
+                    <PhoneCall className="h-3.5 w-3.5" />
+                    <span>Call</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQrDataUrl("");
+                      setQrTarget({ title: c.label, number: c.phone });
+                    }}
+                    aria-label={`Show QR to dial ${c.label}`}
+                    title="Scan on phone to dial"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#242933] text-[#94A3B8] hover:border-amber-500/50 hover:text-amber-400"
+                  >
+                    <QrCode className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveContact(c.id)}
+                    aria-label={`Remove ${c.label}`}
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#242933] text-[#94A3B8] hover:border-red-500/40 hover:text-red-400"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Simple What-To-Say Call Script */}
+      <section className="rounded-2xl border border-[#242933] bg-[#13161C] p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <MessageSquareText className="h-5 w-5 text-amber-400" />
+            <div>
+              <h2 className="text-lg font-semibold text-[#F4F4F5]">What To Say When You Call</h2>
+              <p className="text-xs text-[#94A3B8]">
+                Stay calm and read these 4 short lines clearly.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleCopy("script", fullScript)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#242933] bg-[#0C0E12] px-4 py-2 text-xs font-semibold text-[#F4F4F5] hover:border-amber-500/50"
+          >
+            {copiedKey === "script" ? (
+              <>
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-3.5 w-3.5" />
+                <span>Copy Script</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="call-area" className="mb-1 block text-xs text-[#94A3B8]">
+              1. Area / Landmark
+            </label>
+            <input
+              id="call-area"
+              type="text"
+              maxLength={80}
+              value={scriptDraft.location}
+              onChange={(e) => setScriptDraft((p) => ({ ...p, location: e.target.value }))}
+              placeholder={(medProfile.location ?? "").trim() || "e.g. Near City Hospital Gate 2"}
+              className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="call-situation" className="mb-1 block text-xs text-[#94A3B8]">
+              2. What Happened
+            </label>
+            <input
+              id="call-situation"
+              type="text"
+              maxLength={60}
+              value={scriptDraft.situation}
+              onChange={(e) => setScriptDraft((p) => ({ ...p, situation: e.target.value }))}
+              placeholder="e.g. Fire / Flood / Injury"
+              className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="call-injured" className="mb-1 block text-xs text-[#94A3B8]">
+              3. People Hurt
+            </label>
+            <input
+              id="call-injured"
+              type="text"
+              maxLength={40}
+              value={scriptDraft.injured}
+              onChange={(e) => setScriptDraft((p) => ({ ...p, injured: e.target.value }))}
+              placeholder="e.g. 1 person unconscious"
+              className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+            />
+          </div>
+          <div>
+            <label htmlFor="call-name" className="mb-1 block text-xs text-[#94A3B8]">
+              4. Your Name
+            </label>
+            <input
+              id="call-name"
+              type="text"
+              maxLength={50}
+              value={scriptDraft.callerName}
+              onChange={(e) => setScriptDraft((p) => ({ ...p, callerName: e.target.value }))}
+              placeholder={(medProfile.fullName ?? "").trim() || "e.g. Aarav Sharma"}
+              className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="mt-5 rounded-xl border border-amber-500/30 bg-[#0C0E12] p-4 font-mono text-sm leading-7 text-[#F4F4F5] whitespace-pre-line">
+          {fullScript}
+        </div>
+      </section>
+
+      {/* Scan-to-Dial QR Modal */}
+      {qrTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Dial ${qrTarget.title}`}
+          onClick={() => setQrTarget(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs rounded-2xl border border-[#242933] bg-[#13161C] p-6 text-center shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold uppercase tracking-wider text-amber-400">
+                Scan to Dial
+              </span>
+              <button
+                type="button"
+                onClick={() => setQrTarget(null)}
+                aria-label="Close QR dial"
+                className="rounded-lg p-1 text-[#94A3B8] hover:bg-[#181C24] hover:text-[#F4F4F5]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <h3 className="mt-2 text-lg font-semibold text-[#F4F4F5]">{qrTarget.title}</h3>
+            <div className="mt-0.5 font-mono text-2xl font-bold text-amber-400 tabular-nums">
+              {qrTarget.number}
+            </div>
+
+            <div className="mx-auto mt-4 inline-flex rounded-xl bg-white p-3">
+              {qrDataUrl ? (
+                <Image
+                  src={qrDataUrl}
+                  alt={`QR code to dial ${qrTarget.number}`}
+                  width={192}
+                  height={192}
+                  unoptimized
+                  className="h-48 w-48"
+                />
+              ) : (
+                <div className="flex h-48 w-48 items-center justify-center text-xs text-zinc-600">
+                  Generating...
+                </div>
+              )}
+            </div>
+
+            <p className="mt-3 text-xs text-[#94A3B8]">
+              Point any phone camera here to open the dialer instantly.
+            </p>
+
+            <a
+              href={`tel:${qrTarget.number.replace(/\s+/g, "")}`}
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
+            >
+              <PhoneCall className="h-4 w-4" />
+              <span>Dial on This Device</span>
+            </a>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
