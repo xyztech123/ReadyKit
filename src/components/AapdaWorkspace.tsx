@@ -1,12 +1,18 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { AppHeader } from "@/components/AppHeader";
 import { SurvivalCalculatorModule } from "@/components/SurvivalCalculatorModule";
 import { FirstAidVoiceModule } from "@/components/FirstAidVoiceModule";
 import { MedicalIdModule } from "@/components/MedicalIdModule";
 import { EmergencyCallsModule } from "@/components/EmergencyCallsModule";
 import { SosSignalModule } from "@/components/SosSignalModule";
+import {
+  READYKIT_LOGO_DATA_URI,
+  READYKIT_LOGO_HEIGHT,
+  READYKIT_LOGO_WIDTH,
+} from "@/lib/brand-logo";
 import { useLocalStorageState } from "@/lib/use-local-storage";
 import type { ModuleTab } from "@/types/aapda";
 
@@ -19,6 +25,22 @@ export function AapdaWorkspace() {
   );
   const stopVoiceRef = useRef<(() => void) | null>(null);
   const stopSosRef = useRef<(() => void) | null>(null);
+  const [showSplash, setShowSplash] = useState(true);
+  const [splashFading, setSplashFading] = useState(false);
+
+  useEffect(() => {
+    const fadeTimer = window.setTimeout(() => setSplashFading(true), 1400);
+    const hideTimer = window.setTimeout(() => setShowSplash(false), 1950);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(hideTimer);
+    };
+  }, []);
+
+  const handleDismissSplash = () => {
+    setSplashFading(true);
+    window.setTimeout(() => setShowSplash(false), 450);
+  };
 
   const handleTabChange = (nextTab: ModuleTab) => {
     if (nextTab !== "first-aid") {
@@ -35,6 +57,37 @@ export function AapdaWorkspace() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#0C0E12] text-[#F4F4F5]">
+      {showSplash && (
+        <div
+          aria-hidden="true"
+          onClick={handleDismissSplash}
+          className={`no-print anim-splash-overlay fixed inset-0 z-50 flex flex-col items-center justify-center bg-black px-6 transition-all duration-500 ease-out ${
+            splashFading ? "pointer-events-none scale-[1.03] opacity-0" : ""
+          }`}
+        >
+          <div className="flex flex-col items-center text-center">
+            <Image
+              src={READYKIT_LOGO_DATA_URI}
+              alt="ReadyKit logo"
+              width={READYKIT_LOGO_WIDTH}
+              height={READYKIT_LOGO_HEIGHT}
+              unoptimized
+              loading="eager"
+              decoding="sync"
+              className="anim-splash-logo h-24 w-auto select-none object-contain sm:h-28"
+            />
+            <div className="anim-splash-text mt-5 space-y-1">
+              <div className="font-mono text-xs font-medium uppercase tracking-[0.28em] text-[#94A3B8] sm:text-sm">
+                WELCOME TO
+              </div>
+              <div className="text-3xl font-bold tracking-tight text-white sm:text-4xl">
+                Ready<span className="text-red-500">Kit</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <AppHeader
         activeTab={activeTab}
         onTabChange={handleTabChange}

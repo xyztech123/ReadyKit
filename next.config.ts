@@ -11,8 +11,6 @@ const nextConfig: NextConfig = {
         trailingSlash: true,
       }
     : {
-        cacheComponents: true,
-        partialPrefetching: true,
         async headers() {
           return [
             {

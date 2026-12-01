@@ -274,3 +274,62 @@ textarea {
   opacity: 0;
   animation: ai-card-enter 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Welcome splash entrance animations */
+@keyframes splash-logo-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.anim-splash-logo {
+  opacity: 0;
+  animation: splash-logo-in 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes splash-text-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-splash-text {
+  opacity: 0;
+  animation: splash-text-in 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.16s forwards;
+}
+
+@keyframes splash-overlay-auto {
+  0%,
+  72% {
+    opacity: 1;
+    transform: scale(1);
+    visibility: visible;
+    pointer-events: auto;
+  }
+  99% {
+    opacity: 0;
+    transform: scale(1.03);
+    visibility: visible;
+    pointer-events: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.03);
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+.anim-splash-overlay {
+  animation: splash-overlay-auto 2.0s ease-out forwards;
+}
