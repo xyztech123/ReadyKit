@@ -26,13 +26,16 @@ import {
   Bone,
   Flame,
   Activity,
+  Languages,
 } from "lucide-react";
 import { FIRST_AID_TOPICS } from "@/lib/first-aid-data";
 import { useLocalStorageState } from "@/lib/use-local-storage";
+import type { FirstAidLanguage, FirstAidTopic } from "@/types/aapda";
 
 const STORAGE_FA_TOPIC_KEY = "readykit_firstaid_topic_v1";
 const STORAGE_FA_RATE_KEY = "readykit_firstaid_rate_v1";
 const STORAGE_FA_VOICE_KEY = "readykit_firstaid_voice_v1";
+const STORAGE_FA_LANG_KEY = "readykit_firstaid_lang_v1";
 
 const TOPIC_ICONS: Record<string, typeof Zap> = {
   "electric-shock": Zap,
@@ -86,10 +89,11 @@ function subscribeVoices(callback: () => void) {
   };
 }
 
-function scoreVoice(v: SpeechSynthesisVoice): number {
+function scoreVoice(v: SpeechSynthesisVoice, language: FirstAidLanguage): number {
   const name = v.name.toLowerCase();
   const lang = v.lang.toLowerCase();
-  if (!lang.startsWith("en")) return -100;
+  const targetPrefix = language === "hi" ? "hi" : "en";
+  if (!lang.startsWith(targetPrefix)) return -100;
 
   let score = 0;
   // Strongly prefer neural / natural / Google voices over legacy robotic SAPI voices
@@ -101,6 +105,10 @@ function scoreVoice(v: SpeechSynthesisVoice): number {
     name.includes("samantha") ||
     name.includes("rishi") ||
     name.includes("veena") ||
+    name.includes("kalpana") ||
+    name.includes("hemant") ||
+    name.includes("swara") ||
+    name.includes("madhur") ||
     name.includes("daniel")
   ) {
     score += 65;
@@ -108,11 +116,23 @@ function scoreVoice(v: SpeechSynthesisVoice): number {
     score += 50;
   }
 
-  if (lang === "en-in") score += 15;
-  else if (lang === "en-gb" || lang === "en-us") score += 10;
+  if (language === "hi") {
+    if (lang === "hi-in") score += 20;
+  } else if (lang === "en-in") {
+    score += 15;
+  } else if (lang === "en-gb" || lang === "en-us") {
+    score += 10;
+  }
 
   if (name.includes("espeak")) score -= 60;
   return score;
+}
+
+function getLocalizedTopicContent(topic: FirstAidTopic, language: FirstAidLanguage) {
+  if (language === "hi" && topic.hi) {
+    return topic.hi;
+  }
+  return topic;
 }
 
 function formatVoiceLabel(v: SpeechSynthesisVoice): string {
@@ -172,6 +192,10 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
     STORAGE_FA_VOICE_KEY,
     ""
   );
+  const [language, setLanguage] = useLocalStorageState<FirstAidLanguage>(
+    STORAGE_FA_LANG_KEY,
+    "en"
+  );
 
   const speechSupported = useSyncExternalStore(
     () => () => {},
@@ -185,11 +209,23 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
     getServerVoicesSnapshot
   );
 
+  const hasHindiVoice = useMemo(
+    () => allVoices.some((v) => v.lang.toLowerCase().startsWith("hi")),
+    [allVoices]
+  );
+
   const rankedVoices = useMemo(() => {
-    const english = allVoices.filter((v) => v.lang.toLowerCase().startsWith("en"));
-    const pool = english.length > 0 ? english : allVoices;
-    return [...pool].sort((a, b) => scoreVoice(b) - scoreVoice(a));
-  }, [allVoices]);
+    const prefix = language === "hi" ? "hi" : "en";
+    const matched = allVoices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
+    const fallback =
+      matched.length > 0
+        ? matched
+        : language === "hi"
+        ? allVoices.filter((v) => v.lang.toLowerCase().startsWith("en"))
+        : allVoices;
+    const pool = fallback.length > 0 ? fallback : allVoices;
+    return [...pool].sort((a, b) => scoreVoice(b, language) - scoreVoice(a, language));
+  }, [allVoices, language]);
 
   const activeVoice = useMemo(() => {
     if (rankedVoices.length === 0) return null;
@@ -206,6 +242,7 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
   const currentIndexRef = useRef<number>(0);
   const speechRateRef = useRef<number>(speechRate);
   const activeVoiceRef = useRef<SpeechSynthesisVoice | null>(activeVoice);
+  const languageRef = useRef<FirstAidLanguage>(language);
 
   useEffect(() => {
     speechRateRef.current = speechRate;
@@ -214,6 +251,10 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
   useEffect(() => {
     activeVoiceRef.current = activeVoice;
   }, [activeVoice]);
+
+  useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
 
   const selectedTopic = useMemo(
     () => FIRST_AID_TOPICS.find((t) => t.id === selectedId) ?? null,
@@ -274,16 +315,19 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
         currentIndexRef.current = index;
         setActiveSpeechSegment(item.key);
 
-        const utterance = new SpeechSynthesisUtterance(formatForNaturalSpeech(item.text));
+        const currentLang = languageRef.current;
+        const spokenText =
+          currentLang === "hi" ? item.text : formatForNaturalSpeech(item.text);
+        const utterance = new SpeechSynthesisUtterance(spokenText);
         const chosenVoice = forceLocalFallback
           ? rankedVoices.find((v) => v.localService) ?? null
           : activeVoiceRef.current;
 
-        if (chosenVoice) {
+        if (chosenVoice && (currentLang === "en" || chosenVoice.lang.toLowerCase().startsWith("hi"))) {
           utterance.voice = chosenVoice;
           utterance.lang = chosenVoice.lang;
         } else {
-          utterance.lang = "en-IN";
+          utterance.lang = currentLang === "hi" ? "hi-IN" : "en-IN";
         }
 
         utterance.rate = speechRateRef.current;
@@ -314,22 +358,42 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
     [rankedVoices]
   );
 
-  const buildTopicQueue = useCallback((topic: NonNullable<typeof selectedTopic>): SpeechItem[] => {
-    return [
-      {
-        key: "header",
-        text: `Emergency guide for ${topic.title}. ${topic.summary}`,
-      },
-      ...topic.doSteps.map((step, idx) => ({
-        key: `do-${idx}`,
-        text: `Step ${idx + 1}. ${step}`,
-      })),
-      ...topic.dontSteps.map((step, idx) => ({
-        key: `dont-${idx}`,
-        text: `Important warning ${idx + 1}. ${step}`,
-      })),
-    ];
-  }, []);
+  const buildTopicQueue = useCallback(
+    (topic: NonNullable<typeof selectedTopic>, lang: FirstAidLanguage): SpeechItem[] => {
+      const content = getLocalizedTopicContent(topic, lang);
+      if (lang === "hi") {
+        return [
+          {
+            key: "header",
+            text: `आपातकालीन गाइड: ${content.title}। ${content.summary}`,
+          },
+          ...content.doSteps.map((step, idx) => ({
+            key: `do-${idx}`,
+            text: `कदम ${idx + 1}. ${step}`,
+          })),
+          ...content.dontSteps.map((step, idx) => ({
+            key: `dont-${idx}`,
+            text: `ज़रूरी चेतावनी ${idx + 1}. ${step}`,
+          })),
+        ];
+      }
+      return [
+        {
+          key: "header",
+          text: `Emergency guide for ${content.title}. ${content.summary}`,
+        },
+        ...content.doSteps.map((step, idx) => ({
+          key: `do-${idx}`,
+          text: `Step ${idx + 1}. ${step}`,
+        })),
+        ...content.dontSteps.map((step, idx) => ({
+          key: `dont-${idx}`,
+          text: `Important warning ${idx + 1}. ${step}`,
+        })),
+      ];
+    },
+    []
+  );
 
   const restartCurrentAt = useCallback(
     (index: number) => {
@@ -367,9 +431,17 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
       return;
     }
 
-    queueRef.current = buildTopicQueue(selectedTopic);
+    queueRef.current = buildTopicQueue(selectedTopic, language);
     currentIndexRef.current = 0;
     restartCurrentAt(0);
+  };
+
+  const handleLanguageChange = (nextLang: FirstAidLanguage) => {
+    if (nextLang === language) return;
+    stopSpeech();
+    setSelectedVoiceURI("");
+    languageRef.current = nextLang;
+    setLanguage(nextLang);
   };
 
   const handleRateChange = (nextRate: number) => {
@@ -377,7 +449,7 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
     speechRateRef.current = nextRate;
     if (isSpeaking && selectedTopic) {
       if (queueRef.current.length === 0) {
-        queueRef.current = buildTopicQueue(selectedTopic);
+        queueRef.current = buildTopicQueue(selectedTopic, language);
       }
       restartCurrentAt(currentIndexRef.current);
     }
@@ -389,7 +461,7 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
     activeVoiceRef.current = matched;
     if (isSpeaking && selectedTopic) {
       if (queueRef.current.length === 0) {
-        queueRef.current = buildTopicQueue(selectedTopic);
+        queueRef.current = buildTopicQueue(selectedTopic, language);
       }
       restartCurrentAt(currentIndexRef.current);
     }
@@ -397,7 +469,7 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
 
   const handleSpeakSegment = (key: string) => {
     if (!speechSupported || !selectedTopic) return;
-    const queue = buildTopicQueue(selectedTopic);
+    const queue = buildTopicQueue(selectedTopic, language);
     queueRef.current = queue;
     const targetIndex = Math.max(
       0,
@@ -406,25 +478,65 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
     restartCurrentAt(targetIndex);
   };
 
+  const renderLanguageToggle = () => (
+    <div
+      role="group"
+      aria-label="Voice and text language"
+      className="inline-flex items-center gap-1 rounded-xl border border-[#242933] bg-[#13161C] p-1 text-xs"
+    >
+      <span className="hidden items-center px-2 text-[#94A3B8] sm:inline-flex">
+        <Languages className="h-3.5 w-3.5" />
+      </span>
+      <button
+        type="button"
+        onClick={() => handleLanguageChange("en")}
+        className={`min-h-[34px] rounded-lg px-3 py-1 font-medium transition-colors ${
+          language === "en"
+            ? "bg-amber-500 font-semibold text-[#0C0E12]"
+            : "text-[#94A3B8] hover:text-[#F4F4F5]"
+        }`}
+      >
+        English
+      </button>
+      <button
+        type="button"
+        onClick={() => handleLanguageChange("hi")}
+        className={`min-h-[34px] rounded-lg px-3 py-1 font-medium transition-colors ${
+          language === "hi"
+            ? "bg-amber-500 font-semibold text-[#0C0E12]"
+            : "text-[#94A3B8] hover:text-[#F4F4F5]"
+        }`}
+      >
+        हिंदी
+      </button>
+    </div>
+  );
+
   // STEP 1: CHOOSE ONE EMERGENCY
   if (!selectedTopic) {
     return (
       <section className="mx-auto max-w-3xl space-y-6 py-2">
-        <div className="text-center">
+        <div className="space-y-3 text-center">
           <div className="font-mono text-xs uppercase tracking-wider text-amber-400">
-            Step 1 of 2 · Offline First-Aid
+            {language === "hi"
+              ? "चरण 1 / 2 · ऑफलाइन प्राथमिक उपचार"
+              : "Step 1 of 2 · Offline First-Aid"}
           </div>
-          <h2 className="mt-1.5 text-2xl font-bold text-[#F4F4F5]">
-            What is the emergency?
+          <h2 className="text-2xl font-bold text-[#F4F4F5]">
+            {language === "hi" ? "आपातकालीन स्थिति चुनें" : "What is the emergency?"}
           </h2>
-          <p className="mt-1 text-sm text-[#94A3B8]">
-            Select one situation to see clear DO &amp; DON&apos;T steps with offline voice guidance.
+          <p className="text-sm text-[#94A3B8]">
+            {language === "hi"
+              ? "आवाज़ में निर्देश और क्या करें / क्या न करें देखने के लिए एक स्थिति चुनें।"
+              : "Select one situation to see clear DO & DON'T steps with offline voice guidance."}
           </p>
+          <div className="flex justify-center pt-1">{renderLanguageToggle()}</div>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {FIRST_AID_TOPICS.map((topic, index) => {
             const Icon = TOPIC_ICONS[topic.id] ?? AlertOctagon;
+            const localized = getLocalizedTopicContent(topic, language);
             return (
               <button
                 key={topic.id}
@@ -441,7 +553,7 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
                       {String(index + 1).padStart(2, "0")}
                     </div>
                     <div className="text-base font-semibold text-[#F4F4F5]">
-                      {topic.title}
+                      {localized.title}
                     </div>
                   </div>
                 </div>
@@ -454,18 +566,23 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
     );
   }
 
+  const localizedTopic = getLocalizedTopicContent(selectedTopic, language);
+
   // STEP 2: FOCUSED ACTION STEPS + VOICE
   return (
     <div className="mx-auto max-w-4xl space-y-5 py-1 sm:space-y-6 sm:py-2">
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-        <button
-          type="button"
-          onClick={handleBack}
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#242933] bg-[#13161C] px-4 py-2.5 text-sm font-medium text-[#F4F4F5] hover:border-[#334155] sm:w-auto sm:justify-start"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>All Emergencies</span>
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-start">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#242933] bg-[#13161C] px-4 py-2.5 text-sm font-medium text-[#F4F4F5] hover:border-[#334155]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>{language === "hi" ? "सभी आपातकाल" : "All Emergencies"}</span>
+          </button>
+          {renderLanguageToggle()}
+        </div>
 
         {speechSupported && (
           <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
@@ -513,12 +630,14 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
               {isSpeaking ? (
                 <>
                   <Square className="h-4 w-4 fill-current" />
-                  <span>Stop Voice</span>
+                  <span>{language === "hi" ? "आवाज़ रोकें" : "Stop Voice"}</span>
                 </>
               ) : (
                 <>
                   <Volume2 className="h-4 w-4" />
-                  <span>Speak Instructions Aloud</span>
+                  <span>
+                    {language === "hi" ? "आवाज़ में सुनें" : "Speak Instructions Aloud"}
+                  </span>
                 </>
               )}
             </button>
@@ -526,12 +645,22 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
         )}
       </div>
 
+      {language === "hi" && !hasHindiVoice && speechSupported && (
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+          हिंदी निर्देश स्क्रीन पर दिख रहे हैं। यदि इस डिवाइस में हिंदी वॉइस पैक इंस्टॉल नहीं है, तो आवाज़ डिफ़ॉल्ट सिस्टम वॉइस से चलेगी।
+        </div>
+      )}
+
       <section className="rounded-2xl border border-[#242933] bg-[#13161C] p-4 sm:p-7">
         <div className="font-mono text-xs uppercase tracking-wider text-amber-400">
-          Step 2 of 2 · Action Protocol
+          {language === "hi"
+            ? "चरण 2 / 2 · कार्य निर्देश"
+            : "Step 2 of 2 · Action Protocol"}
         </div>
-        <h2 className="mt-1 text-xl font-bold text-[#F4F4F5] sm:text-2xl">{selectedTopic.title}</h2>
-        <p className="mt-1 text-sm text-[#94A3B8]">{selectedTopic.summary}</p>
+        <h2 className="mt-1 text-xl font-bold text-[#F4F4F5] sm:text-2xl">
+          {localizedTopic.title}
+        </h2>
+        <p className="mt-1 text-sm text-[#94A3B8]">{localizedTopic.summary}</p>
       </section>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
@@ -539,11 +668,11 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
           <div className="mb-4 flex items-center gap-2.5">
             <CheckCircle2 className="h-5 w-5 text-emerald-400" />
             <h3 className="text-base font-bold uppercase tracking-wide text-emerald-400">
-              What TO DO
+              {language === "hi" ? "क्या करें (DO)" : "What TO DO"}
             </h3>
           </div>
           <ol className="space-y-3">
-            {selectedTopic.doSteps.map((step, idx) => {
+            {localizedTopic.doSteps.map((step, idx) => {
               const isReading = activeSpeechSegment === `do-${idx}`;
               return (
                 <li
@@ -580,11 +709,11 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
           <div className="mb-4 flex items-center gap-2.5">
             <Ban className="h-5 w-5 text-red-400" />
             <h3 className="text-base font-bold uppercase tracking-wide text-red-400">
-              What NOT To Do
+              {language === "hi" ? "क्या न करें (DON'T)" : "What NOT To Do"}
             </h3>
           </div>
           <ol className="space-y-3">
-            {selectedTopic.dontSteps.map((step, idx) => {
+            {localizedTopic.dontSteps.map((step, idx) => {
               const isReading = activeSpeechSegment === `dont-${idx}`;
               return (
                 <li

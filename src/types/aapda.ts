@@ -23,14 +23,20 @@ export interface ChecklistItem {
   category: "Core" | "Water & Health" | "Scenario";
 }
 
-export interface FirstAidTopic {
-  id: string;
+export type FirstAidLanguage = "en" | "hi";
+
+export interface FirstAidLocaleContent {
   title: string;
-  shortTag: string;
-  severityLabel: string;
   summary: string;
   doSteps: string[];
   dontSteps: string[];
+}
+
+export interface FirstAidTopic extends FirstAidLocaleContent {
+  id: string;
+  shortTag: string;
+  severityLabel: string;
+  hi?: FirstAidLocaleContent;
 }
 
 export type BloodGroup = "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-";
@@ -46,4 +52,5 @@ export interface MedicalIdProfile {
   emergencyPhone: string;
   secondaryContact?: string;
   location: string;
+  photoDataUrl?: string;
 }

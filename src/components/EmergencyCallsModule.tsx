@@ -17,6 +17,11 @@ import {
   MessageSquareText,
   QrCode,
   X,
+  MapPin,
+  LocateFixed,
+  Send,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { useLocalStorageState } from "@/lib/use-local-storage";
 import type { MedicalIdProfile } from "@/types/aapda";
@@ -116,17 +121,35 @@ export function EmergencyCallsModule() {
   const [newLabel, setNewLabel] = useState("");
   const [newPhone, setNewPhone] = useState("");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
-  const [qrTarget, setQrTarget] = useState<{ title: string; number: string } | null>(null);
+  const [qrTarget, setQrTarget] = useState<
+    | { kind: "tel"; title: string; number: string }
+    | { kind: "sms"; title: string; number: string; payload: string; href: string }
+    | null
+  >(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
+  const [gpsCoords, setGpsCoords] = useState<{
+    lat: number;
+    lng: number;
+    accuracy: number;
+    timestamp: number;
+  } | null>(null);
+  const [gpsStatus, setGpsStatus] = useState<"idle" | "locating" | "ready" | "error">("idle");
+  const [gpsError, setGpsError] = useState<string | null>(null);
+  const [smsRecipientOverride, setSmsRecipientOverride] = useState<string | null>(null);
+  const [smsLocationOverride, setSmsLocationOverride] = useState<string | null>(null);
+  const [showSmsPreview, setShowSmsPreview] = useState(false);
 
   useEffect(() => {
     if (!qrTarget) return;
     let active = true;
-    const cleanPhone = qrTarget.number.replace(/\s+/g, "");
-    QRCode.toDataURL(`tel:${cleanPhone}`, {
+    const qrContent =
+      qrTarget.kind === "sms"
+        ? qrTarget.payload
+        : `tel:${qrTarget.number.replace(/\s+/g, "")}`;
+    QRCode.toDataURL(qrContent, {
       errorCorrectionLevel: "M",
       margin: 2,
-      width: 220,
+      width: 240,
       color: { dark: "#09090B", light: "#FFFFFF" },
     })
       .then((url) => {
@@ -171,6 +194,78 @@ export function EmergencyCallsModule() {
     }, 1800);
   };
 
+  const handleGetGps = () => {
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
+      setGpsStatus("error");
+      setGpsError("GPS geolocation is not supported on this browser.");
+      return;
+    }
+
+    setGpsStatus("locating");
+    setGpsError(null);
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setGpsCoords({
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+          accuracy: Math.round(position.coords.accuracy),
+          timestamp: position.timestamp,
+        });
+        setSmsLocationOverride(null);
+        setGpsStatus("ready");
+        setGpsError(null);
+      },
+      (err) => {
+        setGpsStatus("error");
+        if (err.code === err.PERMISSION_DENIED) {
+          setGpsError("Location permission denied. Allow Location access and try again.");
+        } else if (err.code === err.TIMEOUT) {
+          setGpsError("GPS timed out. Move near an open sky or window and retry.");
+        } else {
+          setGpsError("Unable to read GPS signal right now. Using your saved Medical ID area.");
+        }
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 12000,
+        maximumAge: 30000,
+      }
+    );
+  };
+
+  const savedIcePhone = (medProfile.emergencyPhone ?? "").trim();
+  const smsRecipient = smsRecipientOverride !== null ? smsRecipientOverride : savedIcePhone;
+  const cleanSmsRecipient = smsRecipient.replace(/[^\d+]/g, "");
+
+  const smsName = (medProfile.fullName ?? "").trim() || resolvedName;
+  const smsBlood = medProfile.bloodGroup || "Unknown";
+  const smsAllergies = (medProfile.allergies ?? "").trim();
+  const gpsCoordText = gpsCoords
+    ? `${gpsCoords.lat.toFixed(5)}, ${gpsCoords.lng.toFixed(5)}`
+    : null;
+  const savedQrLocation = (medProfile.location ?? "").trim();
+  const smsLocationValue =
+    smsLocationOverride !== null ? smsLocationOverride : gpsCoordText ?? savedQrLocation;
+  const resolvedSmsLocation = smsLocationValue.trim() || resolvedLocation;
+
+  const smsLines = [
+    `SOS EMERGENCY! Need immediate help.`,
+    `Name: ${smsName} | Blood: ${smsBlood}`,
+    ...(smsAllergies ? [`Allergies: ${smsAllergies}`] : []),
+    `Situation: ${scriptDraft.situation.trim() || "Emergency help needed"}`,
+    gpsCoords
+      ? `GPS: ${gpsCoords.lat.toFixed(5)}, ${gpsCoords.lng.toFixed(5)} (±${gpsCoords.accuracy}m)`
+      : `Location: ${resolvedSmsLocation}`,
+    ...(gpsCoords
+      ? [`Map: https://maps.google.com/?q=${gpsCoords.lat.toFixed(5)},${gpsCoords.lng.toFixed(5)}`]
+      : []),
+  ];
+  const smsBody = smsLines.join("\n");
+  const smsHref = cleanSmsRecipient
+    ? `sms:${cleanSmsRecipient}?body=${encodeURIComponent(smsBody)}`
+    : `sms:?body=${encodeURIComponent(smsBody)}`;
+
   const handleAddContact = (e: React.FormEvent) => {
     e.preventDefault();
     const label = newLabel.trim();
@@ -192,6 +287,182 @@ export function EmergencyCallsModule() {
 
   return (
     <div className="space-y-8">
+      {/* Offline GPS & 1-Tap SOS SMS */}
+      <section className="rounded-2xl border border-[#242933] bg-[#13161C] p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold text-[#F4F4F5] sm:text-xl">
+              Offline GPS &amp; SOS SMS
+            </h2>
+            <p className="mt-0.5 text-xs text-[#94A3B8] sm:text-sm">
+              Share your GPS location &amp; Medical ID via SMS without internet.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleGetGps}
+            disabled={gpsStatus === "locating"}
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 px-4 py-2 text-sm font-semibold text-[#0C0E12] transition-colors hover:bg-amber-400 active:scale-[0.99] disabled:opacity-60"
+          >
+            <LocateFixed className={`h-4 w-4 ${gpsStatus === "locating" ? "animate-spin" : ""}`} />
+            <span>
+              {gpsStatus === "locating"
+                ? "Locating..."
+                : gpsCoords
+                ? "Refresh GPS"
+                : "Get GPS"}
+            </span>
+          </button>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-[#242933] bg-[#0C0E12] px-4 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="sos-sms-location"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#94A3B8]"
+              >
+                <MapPin className="h-3.5 w-3.5 text-emerald-400" />
+                <span>Location</span>
+              </label>
+              <div className="flex items-center gap-2">
+                {gpsCoords ? (
+                  <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                    GPS ±{gpsCoords.accuracy}m
+                  </span>
+                ) : (
+                  savedQrLocation &&
+                  smsLocationOverride === null && (
+                    <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                      From QR ID
+                    </span>
+                  )
+                )}
+                {gpsCoordText && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopy("gps-coords", gpsCoordText)}
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#94A3B8] hover:text-white"
+                  >
+                    {copiedKey === "gps-coords" ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-400" />
+                        <span className="text-emerald-400">Copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" />
+                        <span>Copy</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+            <input
+              id="sos-sms-location"
+              type="text"
+              maxLength={100}
+              value={smsLocationValue}
+              onChange={(e) => {
+                setSmsLocationOverride(e.target.value);
+                if (gpsCoords) setGpsCoords(null);
+              }}
+              placeholder="Type location, landmark, or tap Get GPS"
+              className="mt-1 w-full bg-transparent text-sm font-semibold text-[#F4F4F5] placeholder:text-[#64748B] focus:outline-none"
+            />
+            {gpsError && <p className="mt-1 text-xs text-amber-400">{gpsError}</p>}
+          </div>
+
+          <div className="rounded-xl border border-[#242933] bg-[#0C0E12] px-4 py-3">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="sos-sms-phone" className="text-xs font-medium text-[#94A3B8]">
+                Send To
+              </label>
+              {savedIcePhone && smsRecipientOverride === null && (
+                <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                  From QR ID
+                </span>
+              )}
+            </div>
+            <input
+              id="sos-sms-phone"
+              type="tel"
+              value={smsRecipient}
+              onChange={(e) => setSmsRecipientOverride(e.target.value)}
+              placeholder="Emergency phone number"
+              className="mt-1 w-full bg-transparent font-mono text-sm font-semibold text-[#F4F4F5] placeholder:text-[#64748B] focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+          <a
+            href={smsHref}
+            className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-500 active:scale-[0.99] sm:flex-1"
+          >
+            <Send className="h-4 w-4 shrink-0" />
+            <span>{cleanSmsRecipient ? "Send SOS SMS" : "Open SMS App"}</span>
+          </a>
+          <button
+            type="button"
+            onClick={() => {
+              setQrDataUrl("");
+              setQrTarget({
+                kind: "sms",
+                title: "SOS Emergency SMS",
+                number: cleanSmsRecipient || "Choose Contact in SMS App",
+                payload: `SMSTO:${cleanSmsRecipient}:${smsBody}`,
+                href: smsHref,
+              });
+            }}
+            aria-label="Show QR code to send SOS SMS on phone"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#242933] bg-[#0C0E12] px-4 py-2.5 text-sm font-medium text-[#F4F4F5] hover:border-amber-500/50 hover:text-amber-400"
+          >
+            <QrCode className="h-4 w-4 shrink-0" />
+            <span>Scan QR</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCopy("sos-sms", smsBody)}
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#242933] bg-[#0C0E12] px-4 py-2.5 text-sm font-medium text-[#F4F4F5] hover:border-amber-500/50"
+          >
+            {copiedKey === "sos-sms" ? (
+              <>
+                <Check className="h-4 w-4 shrink-0 text-emerald-400" />
+                <span className="text-emerald-400">Copied</span>
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4 shrink-0" />
+                <span>Copy SMS</span>
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="mt-3">
+          <button
+            type="button"
+            onClick={() => setShowSmsPreview((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#94A3B8] hover:text-[#F4F4F5]"
+          >
+            {showSmsPreview ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+            <span>{showSmsPreview ? "Hide" : "Preview"} SOS message</span>
+          </button>
+
+          {showSmsPreview && (
+            <pre className="mt-2.5 whitespace-pre-wrap rounded-xl border border-[#242933] bg-[#0C0E12] p-3.5 font-mono text-xs leading-relaxed text-[#CBD5E1]">
+              {smsBody}
+            </pre>
+          )}
+        </div>
+      </section>
+
       {/* National Helplines */}
       <section className="space-y-4">
         <div>
@@ -238,7 +509,7 @@ export function EmergencyCallsModule() {
                     type="button"
                     onClick={() => {
                       setQrDataUrl("");
-                      setQrTarget({ title: item.title, number: item.number });
+                      setQrTarget({ kind: "tel", title: item.title, number: item.number });
                     }}
                     aria-label={`Show QR to dial ${item.number}`}
                     title="Scan on phone to dial"
@@ -341,7 +612,7 @@ export function EmergencyCallsModule() {
                     type="button"
                     onClick={() => {
                       setQrDataUrl("");
-                      setQrTarget({ title: c.label, number: c.phone });
+                      setQrTarget({ kind: "tel", title: c.label, number: c.phone });
                     }}
                     aria-label={`Show QR to dial ${c.label}`}
                     title="Scan on phone to dial"
@@ -460,12 +731,12 @@ export function EmergencyCallsModule() {
         </div>
       </section>
 
-      {/* Scan-to-Dial QR Modal */}
+      {/* Scan-to-Dial / Scan-to-SMS QR Modal */}
       {qrTarget && (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={`Dial ${qrTarget.title}`}
+          aria-label={qrTarget.kind === "sms" ? "Scan to send SOS SMS" : `Dial ${qrTarget.title}`}
           onClick={() => setQrTarget(null)}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
         >
@@ -475,12 +746,12 @@ export function EmergencyCallsModule() {
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-                Scan to Dial
+                {qrTarget.kind === "sms" ? "Scan to Send SOS SMS" : "Scan to Dial"}
               </span>
               <button
                 type="button"
                 onClick={() => setQrTarget(null)}
-                aria-label="Close QR dial"
+                aria-label="Close QR dialog"
                 className="rounded-lg p-1 text-[#94A3B8] hover:bg-[#181C24] hover:text-[#F4F4F5]"
               >
                 <X className="h-4 w-4" />
@@ -488,7 +759,7 @@ export function EmergencyCallsModule() {
             </div>
 
             <h3 className="mt-2 text-lg font-semibold text-[#F4F4F5]">{qrTarget.title}</h3>
-            <div className="mt-0.5 font-mono text-2xl font-bold text-amber-400 tabular-nums">
+            <div className="mt-0.5 font-mono text-lg font-bold text-amber-400 tabular-nums sm:text-xl">
               {qrTarget.number}
             </div>
 
@@ -496,7 +767,11 @@ export function EmergencyCallsModule() {
               {qrDataUrl ? (
                 <Image
                   src={qrDataUrl}
-                  alt={`QR code to dial ${qrTarget.number}`}
+                  alt={
+                    qrTarget.kind === "sms"
+                      ? "QR code to open SOS SMS in phone Messages app"
+                      : `QR code to dial ${qrTarget.number}`
+                  }
                   width={192}
                   height={192}
                   unoptimized
@@ -510,15 +785,34 @@ export function EmergencyCallsModule() {
             </div>
 
             <p className="mt-3 text-xs text-[#94A3B8]">
-              Point any phone camera here to open the dialer instantly.
+              {qrTarget.kind === "sms"
+                ? "Point any phone camera here to open the Messages app pre-filled with this SOS SMS."
+                : "Point any phone camera here to open the dialer instantly."}
             </p>
 
             <a
-              href={`tel:${qrTarget.number.replace(/\s+/g, "")}`}
-              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500"
+              href={
+                qrTarget.kind === "sms"
+                  ? qrTarget.href
+                  : `tel:${qrTarget.number.replace(/\s+/g, "")}`
+              }
+              className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white ${
+                qrTarget.kind === "sms"
+                  ? "bg-red-600 hover:bg-red-500"
+                  : "bg-emerald-600 hover:bg-emerald-500"
+              }`}
             >
-              <PhoneCall className="h-4 w-4" />
-              <span>Dial on This Device</span>
+              {qrTarget.kind === "sms" ? (
+                <>
+                  <Send className="h-4 w-4" />
+                  <span>Open SMS on This Device</span>
+                </>
+              ) : (
+                <>
+                  <PhoneCall className="h-4 w-4" />
+                  <span>Dial on This Device</span>
+                </>
+              )}
             </a>
           </div>
         </div>

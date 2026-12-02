@@ -18,6 +18,10 @@ import {
   Pill,
   HelpCircle,
   Cpu,
+  Camera,
+  Upload,
+  User,
+  X,
 } from "lucide-react";
 import { useLocalStorageState } from "@/lib/use-local-storage";
 import type { BloodGroup, MedicalIdProfile } from "@/types/aapda";
@@ -65,7 +69,44 @@ const EMPTY_PROFILE: MedicalIdProfile = {
   emergencyPhone: "",
   secondaryContact: "",
   location: "",
+  photoDataUrl: "",
 };
+
+function cropToSquareDataUrl(
+  source: HTMLImageElement | HTMLVideoElement,
+  size = 256
+): string {
+  const sw =
+    source instanceof HTMLVideoElement
+      ? source.videoWidth
+      : source.naturalWidth || source.width;
+  const sh =
+    source instanceof HTMLVideoElement
+      ? source.videoHeight
+      : source.naturalHeight || source.height;
+  const side = Math.min(sw, sh);
+  if (side <= 0) return "";
+
+  const sx = (sw - side) / 2;
+  const sy = (sh - side) / 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return "";
+
+  ctx.drawImage(source, sx, sy, side, side, 0, 0, size, size);
+  return canvas.toDataURL("image/jpeg", 0.82);
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("Failed to load image"));
+    img.src = src;
+  });
+}
 
 function buildOfflineQrPayload(p: MedicalIdProfile): string {
   const name = (p.fullName ?? "").trim() || "NOT SPECIFIED";
@@ -150,17 +191,45 @@ export function MedicalIdModule() {
     false
   );
   const [isGeneratingCard, setIsGeneratingCard] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const genTimerRef = useRef<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (cameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => {});
+    }
+  }, [cameraOpen]);
 
   useEffect(() => {
     return () => {
       if (genTimerRef.current !== null) {
         window.clearTimeout(genTimerRef.current);
       }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
     };
   }, []);
 
   const handleGenerateCard = useCallback(() => {
+    stopCamera();
     if (genTimerRef.current !== null) {
       window.clearTimeout(genTimerRef.current);
     }
@@ -170,7 +239,7 @@ export function MedicalIdModule() {
       setIsGeneratingCard(false);
       genTimerRef.current = null;
     }, 850);
-  }, [setStep]);
+  }, [setStep, stopCamera]);
 
   const qrPayload = useMemo(() => buildOfflineQrPayload(profile), [profile]);
 
@@ -206,7 +275,70 @@ export function MedicalIdModule() {
     setProfile((prev) => ({ ...prev, [key]: value }));
   };
 
-  const handleDownloadPng = () => {
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setPhotoError(null);
+    stopCamera();
+
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const result = typeof reader.result === "string" ? reader.result : "";
+        if (!result) {
+          setPhotoError("Could not read selected image.");
+          return;
+        }
+        const img = await loadImage(result);
+        const cropped = cropToSquareDataUrl(img, 256);
+        if (!cropped) {
+          setPhotoError("Could not process selected image.");
+          return;
+        }
+        updateField("photoDataUrl", cropped);
+      } catch {
+        setPhotoError("Please select a valid photo file (JPG/PNG/WebP).");
+      }
+    };
+    reader.onerror = () => {
+      setPhotoError("Could not read selected image.");
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleOpenCamera = async () => {
+    setPhotoError(null);
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setPhotoError("Camera preview is not supported in this browser. Please upload a photo instead.");
+      return;
+    }
+    try {
+      stopCamera();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 640 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch {
+      setPhotoError("Camera permission blocked or unavailable. Use Upload Photo instead.");
+    }
+  };
+
+  const handleCaptureCamera = () => {
+    if (!videoRef.current) return;
+    const cropped = cropToSquareDataUrl(videoRef.current, 256);
+    if (!cropped) {
+      setPhotoError("Camera is still loading. Try Capture again in a moment.");
+      return;
+    }
+    updateField("photoDataUrl", cropped);
+    setPhotoError(null);
+    stopCamera();
+  };
+
+  const handleDownloadPng = async () => {
     if (!qrDataUrl) return;
 
     const canvas = document.createElement("canvas");
@@ -216,6 +348,22 @@ export function MedicalIdModule() {
     canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+
+    let photoImg: HTMLImageElement | null = null;
+    if (profile.photoDataUrl) {
+      try {
+        photoImg = await loadImage(profile.photoDataUrl);
+      } catch {
+        photoImg = null;
+      }
+    }
+
+    let qrImg: HTMLImageElement;
+    try {
+      qrImg = await loadImage(qrDataUrl);
+    } catch {
+      return;
+    }
 
     ctx.fillStyle = "#0F1218";
     ctx.fillRect(0, 0, width, height);
@@ -236,81 +384,104 @@ export function MedicalIdModule() {
     ctx.fillText("READYKIT", width - 40, 58);
     ctx.textAlign = "left";
 
-    // Blood Group Box
+    // Optional Photo + Blood Group Box + Name/Details
+    if (photoImg) {
+      ctx.drawImage(photoImg, 40, 102, 136, 136);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(40, 102, 136, 136);
+    }
+
+    const bloodX = photoImg ? 192 : 40;
+    const bloodY = photoImg ? 102 : 108;
+    const bloodW = photoImg ? 116 : 148;
+    const bloodH = photoImg ? 136 : 106;
     ctx.fillStyle = "#181C24";
-    ctx.fillRect(40, 108, 148, 106);
+    ctx.fillRect(bloodX, bloodY, bloodW, bloodH);
     ctx.strokeStyle = "#EF4444";
     ctx.lineWidth = 2;
-    ctx.strokeRect(40, 108, 148, 106);
+    ctx.strokeRect(bloodX, bloodY, bloodW, bloodH);
 
     ctx.fillStyle = "#94A3B8";
     ctx.font = "bold 13px monospace";
-    ctx.fillText("BLOOD GROUP", 56, 136);
+    ctx.fillText(photoImg ? "BLOOD" : "BLOOD GROUP", bloodX + 16, photoImg ? 138 : 136);
     ctx.fillStyle = "#EF4444";
     ctx.font = "bold 44px monospace";
-    ctx.fillText(profile.bloodGroup || "N/A", 56, 194);
+    ctx.fillText(profile.bloodGroup || "N/A", bloodX + 16, photoImg ? 204 : 194);
 
-    // Name, Age, Gender, Location
+    const detailsX = photoImg ? 326 : 208;
+    const detailsMaxW = photoImg ? 290 : 405;
     ctx.fillStyle = "#94A3B8";
     ctx.font = "bold 13px monospace";
-    ctx.fillText("FULL NAME & DETAILS", 208, 128);
+    ctx.fillText("FULL NAME & DETAILS", detailsX, 128);
     ctx.fillStyle = "#F4F4F5";
     ctx.font = "bold 28px sans-serif";
     const displayName = (profile.fullName ?? "").trim() || "NOT SPECIFIED";
-    wrapCanvasText(ctx, displayName, 208, 162, 405, 32, 1);
+    wrapCanvasText(ctx, displayName, detailsX, 162, detailsMaxW, 32, 1);
 
     const ageStr = (profile.age ?? "").trim() ? `${(profile.age ?? "").trim()} yrs` : "Age N/A";
     const genderStr = (profile.gender ?? "").trim() ? ` · ${(profile.gender ?? "").trim()}` : "";
     ctx.fillStyle = "#CBD5E1";
     ctx.font = "16px monospace";
-    ctx.fillText(`${ageStr}${genderStr}`, 208, 190);
+    ctx.fillText(`${ageStr}${genderStr}`, detailsX, 192);
 
     ctx.fillStyle = "#94A3B8";
     ctx.font = "16px sans-serif";
-    ctx.fillText(`LOC: ${(profile.location ?? "").trim() || "Not specified"}`, 208, 214);
+    wrapCanvasText(
+      ctx,
+      `LOC: ${(profile.location ?? "").trim() || "Not specified"}`,
+      detailsX,
+      218,
+      detailsMaxW,
+      20,
+      1
+    );
 
     // Allergies
+    const allergiesLabelY = photoImg ? 266 : 248;
     ctx.fillStyle = "#F59E0B";
     ctx.font = "bold 13px monospace";
-    ctx.fillText("ALLERGIES / SENSITIVITIES", 40, 248);
+    ctx.fillText("ALLERGIES / SENSITIVITIES", 40, allergiesLabelY);
     ctx.fillStyle = "#F4F4F5";
     ctx.font = "19px sans-serif";
     wrapCanvasText(
       ctx,
       (profile.allergies ?? "").trim() || "None reported",
       40,
-      276,
+      allergiesLabelY + 26,
       570,
       25,
       2
     );
 
     // Daily Medicines
+    const medsLabelY = photoImg ? 360 : 344;
     ctx.fillStyle = "#38BDF8";
     ctx.font = "bold 13px monospace";
-    ctx.fillText("DAILY MEDICINES & CONDITIONS", 40, 344);
+    ctx.fillText("DAILY MEDICINES & CONDITIONS", 40, medsLabelY);
     ctx.fillStyle = "#F4F4F5";
     ctx.font = "19px sans-serif";
     wrapCanvasText(
       ctx,
       (profile.medications ?? "").trim() || "None reported",
       40,
-      372,
+      medsLabelY + 26,
       570,
       25,
       2
     );
 
     // ICE Contacts Box
+    const iceBoxY = photoImg ? 452 : 434;
     ctx.fillStyle = "#181C24";
-    ctx.fillRect(40, 434, 570, 98);
+    ctx.fillRect(40, iceBoxY, 570, 98);
     ctx.strokeStyle = "#10B981";
     ctx.lineWidth = 2;
-    ctx.strokeRect(40, 434, 570, 98);
+    ctx.strokeRect(40, iceBoxY, 570, 98);
 
     ctx.fillStyle = "#10B981";
     ctx.font = "bold 13px monospace";
-    ctx.fillText("IN CASE OF EMERGENCY (ICE)", 58, 458);
+    ctx.fillText("IN CASE OF EMERGENCY (ICE)", 58, iceBoxY + 24);
     ctx.fillStyle = "#F4F4F5";
     ctx.font = "bold 19px sans-serif";
     ctx.fillText(
@@ -318,43 +489,39 @@ export function MedicalIdModule() {
         (profile.emergencyPhone ?? "").trim() || "Phone not set"
       }`,
       58,
-      488
+      iceBoxY + 54
     );
     ctx.fillStyle = "#94A3B8";
     ctx.font = "16px sans-serif";
     ctx.fillText(
       `Backup: ${(profile.secondaryContact ?? "").trim() || "Not specified"}`,
       58,
-      516
+      iceBoxY + 82
     );
 
-    const qrImg = new Image();
-    qrImg.onload = () => {
-      ctx.fillStyle = "#FFFFFF";
-      ctx.fillRect(644, 108, 276, 276);
-      ctx.drawImage(qrImg, 654, 118, 256, 256);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(644, 108, 276, 276);
+    ctx.drawImage(qrImg, 654, 118, 256, 256);
 
-      ctx.fillStyle = "#94A3B8";
-      ctx.font = "bold 13px monospace";
-      ctx.textAlign = "center";
-      ctx.fillText("SCAN OFFLINE (PLAIN TEXT)", 782, 414);
-      ctx.fillText("NO INTERNET REQUIRED", 782, 436);
-      ctx.fillStyle = "#64748B";
-      ctx.font = "12px monospace";
-      ctx.fillText("ECC LEVEL M · READYKIT", 782, 598);
-      ctx.textAlign = "left";
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "bold 13px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("SCAN OFFLINE (PLAIN TEXT)", 782, 414);
+    ctx.fillText("NO INTERNET REQUIRED", 782, 436);
+    ctx.fillStyle = "#64748B";
+    ctx.font = "12px monospace";
+    ctx.fillText("ECC LEVEL M · READYKIT", 782, 598);
+    ctx.textAlign = "left";
 
-      const safeFileSlug = ((profile.fullName ?? "").trim() || "card")
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "");
+    const safeFileSlug = ((profile.fullName ?? "").trim() || "card")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
 
-      const link = document.createElement("a");
-      link.download = `readykit-medical-id-${safeFileSlug || "card"}.png`;
-      link.href = canvas.toDataURL("image/png");
-      link.click();
-    };
-    qrImg.src = qrDataUrl;
+    const link = document.createElement("a");
+    link.download = `readykit-medical-id-${safeFileSlug || "card"}.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
   };
 
   // STEP 1: CLEAN FOCUSED FORM
@@ -393,6 +560,108 @@ export function MedicalIdModule() {
         </div>
 
         <div className="mt-6 space-y-4">
+          {/* ID Face Photo (Optional) */}
+          <div className="rounded-xl border border-[#242933] bg-[#0C0E12] p-3.5 sm:p-4">
+            <div className="flex flex-wrap items-center gap-4">
+              <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-[#334155] bg-[#13161C]">
+                {profile.photoDataUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={profile.photoDataUrl}
+                    alt="Person portrait preview"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <User className="h-10 w-10 text-[#64748B]" />
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-semibold text-[#F4F4F5]">
+                  Face Photo on ID Card (Optional)
+                </div>
+                <p className="mt-0.5 text-[11px] text-[#94A3B8]">
+                  Shown on your ID card, PNG download &amp; print copy for quick visual identification.
+                </p>
+
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handlePhotoUpload}
+                  className="hidden"
+                />
+
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#242933] bg-[#13161C] px-3 py-1.5 text-xs font-medium text-[#F4F4F5] hover:border-amber-500/60"
+                  >
+                    <Upload className="h-3.5 w-3.5 text-amber-400" />
+                    <span>Upload Photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOpenCamera}
+                    className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#242933] bg-[#13161C] px-3 py-1.5 text-xs font-medium text-[#F4F4F5] hover:border-amber-500/60"
+                  >
+                    <Camera className="h-3.5 w-3.5 text-amber-400" />
+                    <span>Take Photo</span>
+                  </button>
+                  {profile.photoDataUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateField("photoDataUrl", "");
+                        setPhotoError(null);
+                      }}
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs font-medium text-red-300 hover:bg-red-500/20"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {cameraOpen && (
+              <div className="mt-3.5 space-y-2.5 border-t border-[#242933] pt-3.5">
+                <div className="overflow-hidden rounded-xl border border-[#334155] bg-black">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="mx-auto aspect-square max-h-60 w-full max-w-[240px] object-cover"
+                  />
+                </div>
+                <div className="flex items-center justify-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={handleCaptureCamera}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-[#0C0E12] hover:bg-amber-400"
+                  >
+                    <Camera className="h-4 w-4" />
+                    <span>Capture Photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={stopCamera}
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-[#242933] bg-[#13161C] px-4 py-2 text-xs font-medium text-[#94A3B8] hover:text-[#F4F4F5]"
+                  >
+                    <span>Cancel</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {photoError && (
+              <p className="mt-2 text-xs text-red-400">{photoError}</p>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <div className="sm:col-span-2">
               <label htmlFor="med-name" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
@@ -650,14 +919,23 @@ export function MedicalIdModule() {
 
           <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-12 sm:gap-5 sm:p-6">
             <div className="space-y-3 sm:col-span-7">
-              <div className="flex items-center gap-4">
-                <div className="flex h-16 w-20 shrink-0 flex-col items-center justify-center rounded-xl border border-red-500/50 bg-[#0C0E12] text-center">
-                  <span className="font-mono text-[10px] uppercase text-[#94A3B8]">Blood</span>
-                  <span className="font-mono text-2xl font-bold text-red-400">
-                    {profile.bloodGroup}
-                  </span>
-                </div>
-                <div className="min-w-0">
+              <div className="flex items-start gap-4 sm:items-center">
+                {profile.photoDataUrl ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={profile.photoDataUrl}
+                    alt={`${(profile.fullName ?? "").trim() || "Person"} portrait`}
+                    className="h-24 w-24 shrink-0 rounded-xl border-2 border-[#334155] object-cover sm:h-28 sm:w-28"
+                  />
+                ) : (
+                  <div className="flex h-16 w-20 shrink-0 flex-col items-center justify-center rounded-xl border border-red-500/50 bg-[#0C0E12] text-center">
+                    <span className="font-mono text-[10px] uppercase text-[#94A3B8]">Blood</span>
+                    <span className="font-mono text-2xl font-bold text-red-400">
+                      {profile.bloodGroup}
+                    </span>
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
                   <h3 className="truncate text-xl font-bold text-[#F4F4F5]">
                     {(profile.fullName ?? "").trim() || "NOT SPECIFIED"}
                   </h3>
@@ -671,6 +949,16 @@ export function MedicalIdModule() {
                       {(profile.location ?? "").trim() || "Location N/A"}
                     </span>
                   </div>
+                  {profile.photoDataUrl && (
+                    <div className="mt-2 inline-flex items-center gap-2 rounded-lg border border-red-500/50 bg-[#0C0E12] px-3 py-1">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                        Blood Group
+                      </span>
+                      <span className="font-mono text-lg font-bold text-red-400">
+                        {profile.bloodGroup}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
