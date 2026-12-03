@@ -8,6 +8,7 @@ import { FirstAidVoiceModule } from "@/components/FirstAidVoiceModule";
 import { MedicalIdModule } from "@/components/MedicalIdModule";
 import { EmergencyCallsModule } from "@/components/EmergencyCallsModule";
 import { SosSignalModule } from "@/components/SosSignalModule";
+import { LightningTrackerModule } from "@/components/LightningTrackerModule";
 import {
   READYKIT_LOGO_DATA_URI,
   READYKIT_LOGO_HEIGHT,
@@ -109,6 +110,9 @@ export function AapdaWorkspace() {
         </div>
         <div className={activeTab === "sos-signal" ? "block" : "hidden"}>
           <SosSignalModule stopSignalRef={stopSosRef} />
+        </div>
+        <div className={activeTab === "lightning" ? "block" : "hidden"}>
+          <LightningTrackerModule />
         </div>
       </main>
     </div>

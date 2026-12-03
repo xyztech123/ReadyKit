@@ -3,7 +3,8 @@ export type ModuleTab =
   | "first-aid"
   | "medical-id"
   | "emergency-calls"
-  | "sos-signal";
+  | "sos-signal"
+  | "lightning";
 
 export type DisasterScenario = "flood" | "cyclone" | "earthquake" | "heatwave";
 

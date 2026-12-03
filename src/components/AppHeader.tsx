@@ -8,6 +8,7 @@ import {
   QrCode,
   PhoneCall,
   Radio,
+  CloudLightning,
   Download,
 } from "lucide-react";
 import {
@@ -28,6 +29,7 @@ const TABS: { id: ModuleTab; step: string; label: string; icon: typeof Calculato
   { id: "medical-id", step: "3", label: "Offline QR ID", icon: QrCode },
   { id: "emergency-calls", step: "4", label: "Emergency Calls", icon: PhoneCall },
   { id: "sos-signal", step: "5", label: "SOS Signal", icon: Radio },
+  { id: "lightning", step: "6", label: "Lightning", icon: CloudLightning },
 ];
 
 interface BeforeInstallPromptEvent extends Event {

@@ -333,3 +333,53 @@ textarea {
 .anim-splash-overlay {
   animation: splash-overlay-auto 2.0s ease-out forwards;
 }
+
+/* Lightning tracker subtle instrument animations */
+@keyframes lightning-flash-ping {
+  0% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.anim-lightning-flash {
+  animation: lightning-flash-ping 340ms ease-out forwards;
+}
+
+@keyframes soundwave-ring {
+  0% {
+    transform: scale(0.42);
+    opacity: 0.42;
+  }
+  100% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+.anim-soundwave-ring {
+  animation: soundwave-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.lightning-gauge-needle {
+  transition: left 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.lightning-gauge-needle-live {
+  transition: left 90ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-lightning-flash,
+  .anim-soundwave-ring {
+    animation: none !important;
+    opacity: 0;
+  }
+
+  .lightning-gauge-needle,
+  .lightning-gauge-needle-live {
+    transition: none !important;
+  }
+}

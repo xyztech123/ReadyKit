@@ -482,15 +482,16 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
     <div
       role="group"
       aria-label="Voice and text language"
-      className="inline-flex items-center gap-1 rounded-xl border border-[#242933] bg-[#13161C] p-1 text-xs"
+      className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#242933] bg-[#13161C] p-1 text-xs"
     >
       <span className="hidden items-center px-2 text-[#94A3B8] sm:inline-flex">
         <Languages className="h-3.5 w-3.5" />
       </span>
       <button
         type="button"
+        aria-pressed={language === "en"}
         onClick={() => handleLanguageChange("en")}
-        className={`min-h-[34px] rounded-lg px-3 py-1 font-medium transition-colors ${
+        className={`min-h-[34px] whitespace-nowrap rounded-lg px-3 py-1 font-medium transition-colors ${
           language === "en"
             ? "bg-amber-500 font-semibold text-[#0C0E12]"
             : "text-[#94A3B8] hover:text-[#F4F4F5]"
@@ -500,8 +501,9 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
       </button>
       <button
         type="button"
+        aria-pressed={language === "hi"}
         onClick={() => handleLanguageChange("hi")}
-        className={`min-h-[34px] rounded-lg px-3 py-1 font-medium transition-colors ${
+        className={`min-h-[34px] whitespace-nowrap rounded-lg px-3 py-1 font-medium transition-colors ${
           language === "hi"
             ? "bg-amber-500 font-semibold text-[#0C0E12]"
             : "text-[#94A3B8] hover:text-[#F4F4F5]"
@@ -522,10 +524,10 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
               ? "चरण 1 / 2 · ऑफलाइन प्राथमिक उपचार"
               : "Step 1 of 2 · Offline First-Aid"}
           </div>
-          <h2 className="text-2xl font-bold text-[#F4F4F5]">
+          <h2 className="text-2xl font-bold leading-snug text-[#F4F4F5]">
             {language === "hi" ? "आपातकालीन स्थिति चुनें" : "What is the emergency?"}
           </h2>
-          <p className="text-sm text-[#94A3B8]">
+          <p className="mx-auto max-w-xl text-sm leading-relaxed text-[#94A3B8]">
             {language === "hi"
               ? "आवाज़ में निर्देश और क्या करें / क्या न करें देखने के लिए एक स्थिति चुनें।"
               : "Select one situation to see clear DO & DON'T steps with offline voice guidance."}
@@ -533,7 +535,7 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
           <div className="flex justify-center pt-1">{renderLanguageToggle()}</div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
           {FIRST_AID_TOPICS.map((topic, index) => {
             const Icon = TOPIC_ICONS[topic.id] ?? AlertOctagon;
             const localized = getLocalizedTopicContent(topic, language);
@@ -542,17 +544,17 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
                 key={topic.id}
                 type="button"
                 onClick={() => handleOpenTopic(topic.id)}
-                className="group flex items-center justify-between rounded-2xl border border-[#242933] bg-[#13161C] p-5 text-left transition-colors hover:border-amber-500/60 hover:bg-[#181C24]"
+                className="group flex items-center justify-between gap-3 rounded-2xl border border-[#242933] bg-[#13161C] p-4 text-left transition-colors hover:border-amber-500/60 hover:bg-[#181C24] sm:p-5"
               >
-                <div className="flex items-center gap-4">
+                <div className="flex min-w-0 flex-1 items-center gap-3.5 sm:gap-4">
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#242933] bg-[#0C0E12] text-amber-400">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="font-mono text-xs text-[#94A3B8]">
                       {String(index + 1).padStart(2, "0")}
                     </div>
-                    <div className="text-base font-semibold text-[#F4F4F5]">
+                    <div className="text-base font-semibold leading-snug text-[#F4F4F5]">
                       {localized.title}
                     </div>
                   </div>
@@ -571,57 +573,64 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
   // STEP 2: FOCUSED ACTION STEPS + VOICE
   return (
     <div className="mx-auto max-w-4xl space-y-5 py-1 sm:space-y-6 sm:py-2">
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 sm:justify-start">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#242933] bg-[#13161C] px-4 py-2.5 text-sm font-medium text-[#F4F4F5] hover:border-[#334155]"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#242933] bg-[#13161C] px-4 py-2.5 text-sm font-medium text-[#F4F4F5] transition-colors hover:border-[#334155]"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4 shrink-0" />
             <span>{language === "hi" ? "सभी आपातकाल" : "All Emergencies"}</span>
           </button>
           {renderLanguageToggle()}
         </div>
 
         {speechSupported && (
-          <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-            {rankedVoices.length > 0 && (
-              <select
-                aria-label="Select voice"
-                value={activeVoice?.voiceURI ?? ""}
-                onChange={(e) => handleVoiceChange(e.target.value)}
-                className="min-h-[44px] w-full rounded-xl border border-[#242933] bg-[#13161C] px-3 py-2 text-base text-[#F4F4F5] focus:border-amber-500 focus:outline-none sm:w-auto sm:max-w-[230px] sm:rounded-lg sm:px-2.5 sm:text-xs"
-              >
-                {rankedVoices.map((voice) => (
-                  <option key={voice.voiceURI} value={voice.voiceURI}>
-                    {formatVoiceLabel(voice)}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#242933] bg-[#13161C] p-1 text-xs text-[#94A3B8] sm:flex sm:rounded-lg">
-              {SPEED_OPTIONS.map((opt) => (
-                <button
-                  key={opt.label}
-                  type="button"
-                  onClick={() => handleRateChange(opt.value)}
-                  className={`min-h-[38px] rounded-lg px-2.5 py-1.5 transition-colors sm:min-h-0 sm:rounded-md sm:py-1 ${
-                    speechRate === opt.value
-                      ? "bg-amber-500/20 font-semibold text-amber-300"
-                      : "hover:text-[#F4F4F5]"
-                  }`}
+          <div className="flex flex-col gap-2.5 rounded-2xl border border-[#242933] bg-[#13161C]/80 p-3 md:flex-row md:items-center md:justify-between md:gap-3 md:p-3.5">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3 md:min-w-0 md:flex-1">
+              {rankedVoices.length > 0 && (
+                <select
+                  aria-label="Select voice"
+                  value={activeVoice?.voiceURI ?? ""}
+                  onChange={(e) => handleVoiceChange(e.target.value)}
+                  className="min-h-[44px] w-full truncate rounded-xl border border-[#242933] bg-[#0C0E12] px-3 py-2 text-base text-[#F4F4F5] focus:border-amber-500 focus:outline-none sm:min-w-0 sm:flex-1 sm:text-xs"
                 >
-                  {opt.label}
-                </button>
-              ))}
+                  {rankedVoices.map((voice) => (
+                    <option key={voice.voiceURI} value={voice.voiceURI}>
+                      {formatVoiceLabel(voice)}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <div
+                role="group"
+                aria-label="Speech speed"
+                className="grid shrink-0 grid-cols-3 gap-1 rounded-xl border border-[#242933] bg-[#0C0E12] p-1 text-xs text-[#94A3B8] sm:inline-flex"
+              >
+                {SPEED_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.label}
+                    type="button"
+                    aria-pressed={speechRate === opt.value}
+                    onClick={() => handleRateChange(opt.value)}
+                    className={`min-h-[34px] whitespace-nowrap rounded-lg px-3 py-1.5 transition-colors ${
+                      speechRate === opt.value
+                        ? "bg-amber-500/20 font-semibold text-amber-300"
+                        : "hover:text-[#F4F4F5]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <button
               type="button"
               onClick={speakInstructions}
-              className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl px-5 py-3 text-sm font-semibold transition-colors active:scale-[0.99] sm:min-h-[44px] sm:w-auto sm:py-2.5 ${
+              className={`inline-flex min-h-[46px] w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-5 py-2.5 text-sm font-semibold transition-colors active:scale-[0.99] md:min-h-[44px] md:w-auto ${
                 isSpeaking
                   ? "bg-red-500 text-white hover:bg-red-400"
                   : "bg-amber-500 text-[#0C0E12] hover:bg-amber-400"
@@ -629,12 +638,12 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
             >
               {isSpeaking ? (
                 <>
-                  <Square className="h-4 w-4 fill-current" />
+                  <Square className="h-4 w-4 shrink-0 fill-current" />
                   <span>{language === "hi" ? "आवाज़ रोकें" : "Stop Voice"}</span>
                 </>
               ) : (
                 <>
-                  <Volume2 className="h-4 w-4" />
+                  <Volume2 className="h-4 w-4 shrink-0" />
                   <span>
                     {language === "hi" ? "आवाज़ में सुनें" : "Speak Instructions Aloud"}
                   </span>
@@ -646,27 +655,27 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
       </div>
 
       {language === "hi" && !hasHindiVoice && speechSupported && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-200">
           हिंदी निर्देश स्क्रीन पर दिख रहे हैं। यदि इस डिवाइस में हिंदी वॉइस पैक इंस्टॉल नहीं है, तो आवाज़ डिफ़ॉल्ट सिस्टम वॉइस से चलेगी।
         </div>
       )}
 
-      <section className="rounded-2xl border border-[#242933] bg-[#13161C] p-4 sm:p-7">
+      <section className="rounded-2xl border border-[#242933] bg-[#13161C] p-5 sm:p-7">
         <div className="font-mono text-xs uppercase tracking-wider text-amber-400">
           {language === "hi"
             ? "चरण 2 / 2 · कार्य निर्देश"
             : "Step 2 of 2 · Action Protocol"}
         </div>
-        <h2 className="mt-1 text-xl font-bold text-[#F4F4F5] sm:text-2xl">
+        <h2 className="mt-1.5 text-xl font-bold leading-snug text-[#F4F4F5] sm:text-2xl">
           {localizedTopic.title}
         </h2>
-        <p className="mt-1 text-sm text-[#94A3B8]">{localizedTopic.summary}</p>
+        <p className="mt-1.5 text-sm leading-relaxed text-[#94A3B8]">{localizedTopic.summary}</p>
       </section>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 md:gap-6">
         <section className="rounded-2xl border border-emerald-500/35 bg-[#13161C] p-4 sm:p-6">
           <div className="mb-4 flex items-center gap-2.5">
-            <CheckCircle2 className="h-5 w-5 text-emerald-400" />
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
             <h3 className="text-base font-bold uppercase tracking-wide text-emerald-400">
               {language === "hi" ? "क्या करें (DO)" : "What TO DO"}
             </h3>
@@ -677,24 +686,24 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
               return (
                 <li
                   key={idx}
-                  className={`flex items-start justify-between gap-2.5 rounded-xl p-3.5 text-sm leading-relaxed transition-colors sm:gap-3 sm:p-4 ${
+                  className={`flex items-start justify-between gap-3 rounded-xl p-3.5 text-sm leading-relaxed transition-colors sm:p-4 ${
                     isReading
                       ? "border border-emerald-400 bg-emerald-500/15 text-[#F4F4F5]"
                       : "bg-[#0C0E12] text-[#F4F4F5]"
                   }`}
                 >
-                  <div className="flex gap-2.5 sm:gap-3">
-                    <span className="font-mono text-sm font-bold text-emerald-400 tabular-nums">
+                  <div className="flex min-w-0 flex-1 gap-2.5 sm:gap-3">
+                    <span className="shrink-0 font-mono text-sm font-bold text-emerald-400 tabular-nums">
                       {idx + 1}.
                     </span>
-                    <span>{step}</span>
+                    <span className="min-w-0 break-words leading-relaxed">{step}</span>
                   </div>
                   {speechSupported && (
                     <button
                       type="button"
                       aria-label={`Read step ${idx + 1} aloud`}
                       onClick={() => handleSpeakSegment(`do-${idx}`)}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#242933] bg-[#13161C] text-[#94A3B8] hover:border-emerald-500/40 hover:text-emerald-300"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#242933] bg-[#13161C] text-[#94A3B8] transition-colors hover:border-emerald-500/40 hover:text-emerald-300"
                     >
                       <Volume2 className="h-4 w-4" />
                     </button>
@@ -707,7 +716,7 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
 
         <section className="rounded-2xl border border-red-500/35 bg-[#13161C] p-4 sm:p-6">
           <div className="mb-4 flex items-center gap-2.5">
-            <Ban className="h-5 w-5 text-red-400" />
+            <Ban className="h-5 w-5 shrink-0 text-red-400" />
             <h3 className="text-base font-bold uppercase tracking-wide text-red-400">
               {language === "hi" ? "क्या न करें (DON'T)" : "What NOT To Do"}
             </h3>
@@ -718,24 +727,24 @@ export function FirstAidVoiceModule({ stopVoiceRef }: FirstAidVoiceModuleProps) 
               return (
                 <li
                   key={idx}
-                  className={`flex items-start justify-between gap-2.5 rounded-xl p-3.5 text-sm leading-relaxed transition-colors sm:gap-3 sm:p-4 ${
+                  className={`flex items-start justify-between gap-3 rounded-xl p-3.5 text-sm leading-relaxed transition-colors sm:p-4 ${
                     isReading
                       ? "border border-red-400 bg-red-500/15 text-[#F4F4F5]"
                       : "bg-[#0C0E12] text-[#F4F4F5]"
                   }`}
                 >
-                  <div className="flex gap-2.5 sm:gap-3">
-                    <span className="font-mono text-sm font-bold text-red-400 tabular-nums">
+                  <div className="flex min-w-0 flex-1 gap-2.5 sm:gap-3">
+                    <span className="shrink-0 font-mono text-sm font-bold text-red-400 tabular-nums">
                       {idx + 1}.
                     </span>
-                    <span>{step}</span>
+                    <span className="min-w-0 break-words leading-relaxed">{step}</span>
                   </div>
                   {speechSupported && (
                     <button
                       type="button"
                       aria-label={`Read warning ${idx + 1} aloud`}
                       onClick={() => handleSpeakSegment(`dont-${idx}`)}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#242933] bg-[#13161C] text-[#94A3B8] hover:border-red-500/40 hover:text-red-300"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#242933] bg-[#13161C] text-[#94A3B8] transition-colors hover:border-red-500/40 hover:text-red-300"
                     >
                       <Volume2 className="h-4 w-4" />
                     </button>

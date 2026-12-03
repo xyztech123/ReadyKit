@@ -22,6 +22,8 @@ import {
   Send,
   ChevronDown,
   ChevronUp,
+  MessageCircle,
+  ExternalLink,
 } from "lucide-react";
 import { useLocalStorageState } from "@/lib/use-local-storage";
 import type { MedicalIdProfile } from "@/types/aapda";
@@ -138,6 +140,8 @@ export function EmergencyCallsModule() {
   const [smsRecipientOverride, setSmsRecipientOverride] = useState<string | null>(null);
   const [smsLocationOverride, setSmsLocationOverride] = useState<string | null>(null);
   const [showSmsPreview, setShowSmsPreview] = useState(false);
+  const [showDesktopSosModal, setShowDesktopSosModal] = useState(false);
+  const [desktopSmsQr, setDesktopSmsQr] = useState<string>("");
 
   useEffect(() => {
     if (!qrTarget) return;
@@ -265,6 +269,39 @@ export function EmergencyCallsModule() {
   const smsHref = cleanSmsRecipient
     ? `sms:${cleanSmsRecipient}?body=${encodeURIComponent(smsBody)}`
     : `sms:?body=${encodeURIComponent(smsBody)}`;
+  const waDigits = cleanSmsRecipient.replace(/^\+/, "");
+  const whatsappHref = waDigits
+    ? `https://wa.me/${waDigits}?text=${encodeURIComponent(smsBody)}`
+    : `https://wa.me/?text=${encodeURIComponent(smsBody)}`;
+
+  useEffect(() => {
+    if (!showDesktopSosModal) return;
+    let active = true;
+    QRCode.toDataURL(`SMSTO:${cleanSmsRecipient}:${smsBody}`, {
+      errorCorrectionLevel: "M",
+      margin: 2,
+      width: 220,
+      color: { dark: "#09090B", light: "#FFFFFF" },
+    })
+      .then((url) => {
+        if (active) setDesktopSmsQr(url);
+      })
+      .catch(() => {
+        if (active) setDesktopSmsQr("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [showDesktopSosModal, cleanSmsRecipient, smsBody]);
+
+  useEffect(() => {
+    if (!showDesktopSosModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowDesktopSosModal(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showDesktopSosModal]);
 
   const handleAddContact = (e: React.FormEvent) => {
     e.preventDefault();
@@ -327,13 +364,13 @@ export function EmergencyCallsModule() {
               </label>
               <div className="flex items-center gap-2">
                 {gpsCoords ? (
-                  <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                  <span className="whitespace-nowrap rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
                     GPS ±{gpsCoords.accuracy}m
                   </span>
                 ) : (
                   savedQrLocation &&
                   smsLocationOverride === null && (
-                    <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                    <span className="whitespace-nowrap rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
                       From QR ID
                     </span>
                   )
@@ -342,16 +379,16 @@ export function EmergencyCallsModule() {
                   <button
                     type="button"
                     onClick={() => handleCopy("gps-coords", gpsCoordText)}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#94A3B8] hover:text-white"
+                    className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-medium text-[#94A3B8] hover:text-white"
                   >
                     {copiedKey === "gps-coords" ? (
                       <>
-                        <Check className="h-3 w-3 text-emerald-400" />
+                        <Check className="h-3 w-3 shrink-0 text-emerald-400" />
                         <span className="text-emerald-400">Copied</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3 w-3" />
+                        <Copy className="h-3 w-3 shrink-0" />
                         <span>Copy</span>
                       </>
                     )}
@@ -369,9 +406,9 @@ export function EmergencyCallsModule() {
                 if (gpsCoords) setGpsCoords(null);
               }}
               placeholder="Type location, landmark, or tap Get GPS"
-              className="mt-1 w-full bg-transparent text-sm font-semibold text-[#F4F4F5] placeholder:text-[#64748B] focus:outline-none"
+              className="mt-1.5 w-full bg-transparent text-base font-semibold text-[#F4F4F5] placeholder:text-[#64748B] focus:outline-none sm:text-sm"
             />
-            {gpsError && <p className="mt-1 text-xs text-amber-400">{gpsError}</p>}
+            {gpsError && <p className="mt-1.5 text-xs text-amber-400">{gpsError}</p>}
           </div>
 
           <div className="rounded-xl border border-[#242933] bg-[#0C0E12] px-4 py-3">
@@ -380,7 +417,7 @@ export function EmergencyCallsModule() {
                 Send To
               </label>
               {savedIcePhone && smsRecipientOverride === null && (
-                <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                <span className="whitespace-nowrap rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
                   From QR ID
                 </span>
               )}
@@ -391,7 +428,7 @@ export function EmergencyCallsModule() {
               value={smsRecipient}
               onChange={(e) => setSmsRecipientOverride(e.target.value)}
               placeholder="Emergency phone number"
-              className="mt-1 w-full bg-transparent font-mono text-sm font-semibold text-[#F4F4F5] placeholder:text-[#64748B] focus:outline-none"
+              className="mt-1.5 w-full bg-transparent font-mono text-base font-semibold text-[#F4F4F5] placeholder:text-[#64748B] focus:outline-none sm:text-sm"
             />
           </div>
         </div>
@@ -399,6 +436,16 @@ export function EmergencyCallsModule() {
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
           <a
             href={smsHref}
+            onClick={(e) => {
+              const isMobile =
+                typeof navigator !== "undefined" &&
+                /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+              if (!isMobile) {
+                e.preventDefault();
+                setDesktopSmsQr("");
+                setShowDesktopSosModal(true);
+              }
+            }}
             className="col-span-2 inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-500 active:scale-[0.99] sm:flex-1"
           >
             <Send className="h-4 w-4 shrink-0" />
@@ -500,9 +547,9 @@ export function EmergencyCallsModule() {
                   <a
                     href={`tel:${item.number}`}
                     onClick={() => handleCopy(item.number, item.number)}
-                    className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors active:scale-[0.99] ${item.btn}`}
+                    className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-colors active:scale-[0.99] ${item.btn}`}
                   >
-                    <PhoneCall className="h-4 w-4" />
+                    <PhoneCall className="h-4 w-4 shrink-0" />
                     <span>Call {item.number}</span>
                   </a>
                   <button
@@ -513,7 +560,7 @@ export function EmergencyCallsModule() {
                     }}
                     aria-label={`Show QR to dial ${item.number}`}
                     title="Scan on phone to dial"
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#242933] bg-[#0C0E12] text-[#94A3B8] hover:border-amber-500/50 hover:text-amber-400"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#242933] bg-[#0C0E12] text-[#94A3B8] hover:border-amber-500/50 hover:text-amber-400"
                   >
                     <QrCode className="h-4 w-4" />
                   </button>
@@ -521,7 +568,7 @@ export function EmergencyCallsModule() {
                     type="button"
                     onClick={() => handleCopy(item.number, item.number)}
                     aria-label={`Copy ${item.number}`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#242933] bg-[#0C0E12] text-[#94A3B8] hover:text-[#F4F4F5]"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#242933] bg-[#0C0E12] text-[#94A3B8] hover:text-[#F4F4F5]"
                   >
                     {isCopied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
                   </button>
@@ -544,9 +591,9 @@ export function EmergencyCallsModule() {
           <button
             type="button"
             onClick={() => setShowAddForm((v) => !v)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-[#0C0E12] transition-colors hover:bg-amber-400"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-amber-500 px-4 py-2 text-xs font-semibold text-[#0C0E12] transition-colors hover:bg-amber-400"
           >
-            <Plus className="h-4 w-4" />
+            <Plus className="h-4 w-4 shrink-0" />
             <span>{showAddForm ? "Close" : "Add Number"}</span>
           </button>
         </div>
@@ -575,7 +622,7 @@ export function EmergencyCallsModule() {
             <button
               type="submit"
               disabled={!newLabel.trim() || !newPhone.trim()}
-              className="min-h-[44px] rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-[#0C0E12] hover:bg-amber-400 disabled:opacity-40 sm:col-span-2"
+              className="min-h-[44px] whitespace-nowrap rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-[#0C0E12] hover:bg-amber-400 disabled:opacity-40 sm:col-span-2"
             >
               Save
             </button>
@@ -593,7 +640,7 @@ export function EmergencyCallsModule() {
                 key={c.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#242933] bg-[#0C0E12] p-4"
               >
-                <div className="min-w-0 flex-1">
+                <div className="min-w-[140px] flex-1">
                   <div className="truncate text-sm font-semibold text-[#F4F4F5]">{c.label}</div>
                   <div className="mt-0.5 truncate font-mono text-sm text-amber-400 tabular-nums">
                     {c.phone}
@@ -603,9 +650,9 @@ export function EmergencyCallsModule() {
                   <a
                     href={`tel:${c.phone.replace(/\s+/g, "")}`}
                     onClick={() => handleCopy(c.id, c.phone)}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
                   >
-                    <PhoneCall className="h-3.5 w-3.5" />
+                    <PhoneCall className="h-3.5 w-3.5 shrink-0" />
                     <span>Call</span>
                   </a>
                   <button
@@ -616,7 +663,7 @@ export function EmergencyCallsModule() {
                     }}
                     aria-label={`Show QR to dial ${c.label}`}
                     title="Scan on phone to dial"
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#242933] text-[#94A3B8] hover:border-amber-500/50 hover:text-amber-400"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#242933] text-[#94A3B8] hover:border-amber-500/50 hover:text-amber-400"
                   >
                     <QrCode className="h-4 w-4" />
                   </button>
@@ -624,7 +671,7 @@ export function EmergencyCallsModule() {
                     type="button"
                     onClick={() => handleRemoveContact(c.id)}
                     aria-label={`Remove ${c.label}`}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#242933] text-[#94A3B8] hover:border-red-500/40 hover:text-red-400"
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#242933] text-[#94A3B8] hover:border-red-500/40 hover:text-red-400"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -639,7 +686,7 @@ export function EmergencyCallsModule() {
       <section className="rounded-2xl border border-[#242933] bg-[#13161C] p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <MessageSquareText className="h-5 w-5 text-amber-400" />
+            <MessageSquareText className="h-5 w-5 shrink-0 text-amber-400" />
             <div>
               <h2 className="text-lg font-semibold text-[#F4F4F5]">What To Say When You Call</h2>
               <p className="text-xs text-[#94A3B8]">
@@ -651,16 +698,16 @@ export function EmergencyCallsModule() {
           <button
             type="button"
             onClick={() => handleCopy("script", fullScript)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-[#242933] bg-[#0C0E12] px-4 py-2 text-xs font-semibold text-[#F4F4F5] hover:border-amber-500/50"
+            className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-[#242933] bg-[#0C0E12] px-4 py-2 text-xs font-semibold text-[#F4F4F5] hover:border-amber-500/50"
           >
             {copiedKey === "script" ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" />
+                <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                 <span>Copied</span>
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-3.5 w-3.5 shrink-0" />
                 <span>Copy Script</span>
               </>
             )}
@@ -752,7 +799,7 @@ export function EmergencyCallsModule() {
                 type="button"
                 onClick={() => setQrTarget(null)}
                 aria-label="Close QR dialog"
-                className="rounded-lg p-1 text-[#94A3B8] hover:bg-[#181C24] hover:text-[#F4F4F5]"
+                className="shrink-0 rounded-lg p-1 text-[#94A3B8] hover:bg-[#181C24] hover:text-[#F4F4F5]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -796,7 +843,7 @@ export function EmergencyCallsModule() {
                   ? qrTarget.href
                   : `tel:${qrTarget.number.replace(/\s+/g, "")}`
               }
-              className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white ${
+              className={`mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold text-white ${
                 qrTarget.kind === "sms"
                   ? "bg-red-600 hover:bg-red-500"
                   : "bg-emerald-600 hover:bg-emerald-500"
@@ -804,16 +851,138 @@ export function EmergencyCallsModule() {
             >
               {qrTarget.kind === "sms" ? (
                 <>
-                  <Send className="h-4 w-4" />
+                  <Send className="h-4 w-4 shrink-0" />
                   <span>Open SMS on This Device</span>
                 </>
               ) : (
                 <>
-                  <PhoneCall className="h-4 w-4" />
+                  <PhoneCall className="h-4 w-4 shrink-0" />
                   <span>Dial on This Device</span>
                 </>
               )}
             </a>
+          </div>
+        </div>
+      )}
+
+      {/* Desktop "Send SOS Message" Modal */}
+      {showDesktopSosModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="desktop-sos-modal-title"
+          onClick={() => setShowDesktopSosModal(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl border border-[#242933] bg-[#13161C] p-5 shadow-2xl sm:p-6"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-red-500/30 bg-red-500/10 text-red-400">
+                  <Send className="h-4 w-4" />
+                </span>
+                <h3 id="desktop-sos-modal-title" className="text-lg font-semibold text-[#F4F4F5]">
+                  Send SOS Message
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDesktopSosModal(false)}
+                aria-label="Close Send SOS Message dialog"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#94A3B8] transition-colors hover:bg-[#181C24] hover:text-[#F4F4F5]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Compact 3-step visual "How it works" strip */}
+            <div className="mt-4 rounded-xl border border-[#242933] bg-[#0C0E12] px-3 py-2.5">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium text-[#CBD5E1]">
+                <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#242933] bg-[#13161C] px-2.5 py-1">
+                  <span className="mr-1 font-mono text-amber-400">1.</span>
+                  <span>Get GPS</span>
+                </span>
+                <span aria-hidden="true" className="text-[#64748B]">
+                  →
+                </span>
+                <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#242933] bg-[#13161C] px-2.5 py-1">
+                  <span className="mr-1 font-mono text-amber-400">2.</span>
+                  <span>Scan QR or Pick App</span>
+                </span>
+                <span aria-hidden="true" className="text-[#64748B]">
+                  →
+                </span>
+                <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[#242933] bg-[#13161C] px-2.5 py-1">
+                  <span className="mr-1 font-mono text-amber-400">3.</span>
+                  <span>Hit Send</span>
+                </span>
+              </div>
+            </div>
+
+            {/* Scannable Offline Phone SMS QR */}
+            <div className="mt-5 flex flex-col items-center text-center">
+              <div className="inline-flex rounded-xl bg-white p-3">
+                {desktopSmsQr ? (
+                  <Image
+                    src={desktopSmsQr}
+                    alt="QR code to open SOS SMS offline on your phone"
+                    width={176}
+                    height={176}
+                    unoptimized
+                    className="h-44 w-44"
+                  />
+                ) : (
+                  <div className="flex h-44 w-44 items-center justify-center text-xs text-zinc-600">
+                    Generating...
+                  </div>
+                )}
+              </div>
+              <p className="mt-2.5 text-xs text-[#94A3B8]">
+                Scan with any phone camera to open SMS offline
+              </p>
+            </div>
+
+            {/* Online desktop options */}
+            <div className="mt-5 border-t border-[#242933] pt-4">
+              <p className="mb-2.5 text-center text-[11px] font-medium uppercase tracking-wider text-[#64748B]">
+                Or send online from this computer
+              </p>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-emerald-500/35 bg-emerald-600/15 px-3 py-2.5 text-xs font-semibold text-emerald-300 transition-colors hover:border-emerald-400/60 hover:bg-emerald-600/25 hover:text-emerald-200 sm:text-[13px]"
+                >
+                  <MessageCircle className="h-4 w-4 shrink-0" />
+                  <span>WhatsApp Web</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleCopy("gmessages", smsBody);
+                    window.open("https://messages.google.com/web", "_blank", "noopener,noreferrer");
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-[#242933] bg-[#0C0E12] px-2.5 py-2.5 text-xs font-semibold text-[#F4F4F5] transition-colors hover:border-amber-500/50 hover:text-amber-300"
+                >
+                  {copiedKey === "gmessages" ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                      <span className="text-emerald-400">Copied · Paste in Messages</span>
+                    </>
+                  ) : (
+                    <>
+                      <MessageSquareText className="h-4 w-4 shrink-0 text-sky-400" />
+                      <span>Google Messages Web</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
