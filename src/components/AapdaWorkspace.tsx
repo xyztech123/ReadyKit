@@ -9,6 +9,7 @@ import { MedicalIdModule } from "@/components/MedicalIdModule";
 import { EmergencyCallsModule } from "@/components/EmergencyCallsModule";
 import { SosSignalModule } from "@/components/SosSignalModule";
 import { LightningTrackerModule } from "@/components/LightningTrackerModule";
+import { ReadyKitAiDrawer } from "@/components/ReadyKitAiDrawer";
 import {
   READYKIT_LOGO_DATA_URI,
   READYKIT_LOGO_HEIGHT,
@@ -57,7 +58,7 @@ export function AapdaWorkspace() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0C0E12] text-[#F4F4F5]">
+    <div className="flex min-h-screen flex-col bg-canvas text-primary">
       {showSplash && (
         <div
           aria-hidden="true"
@@ -89,32 +90,36 @@ export function AapdaWorkspace() {
         </div>
       )}
 
-      <AppHeader
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-      />
+      <div data-quake-surface="true" className="flex flex-1 flex-col">
+        <AppHeader
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+        />
 
-      {/* Keep all 4 modules mounted so switching main tabs preserves sub-steps, inputs, and timers */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-7">
-        <div className={activeTab === "survival" ? "block" : "hidden"}>
-          <SurvivalCalculatorModule onNavigateTab={handleTabChange} />
-        </div>
-        <div className={activeTab === "first-aid" ? "block" : "hidden"}>
-          <FirstAidVoiceModule stopVoiceRef={stopVoiceRef} />
-        </div>
-        <div className={activeTab === "medical-id" ? "block" : "hidden"}>
-          <MedicalIdModule />
-        </div>
-        <div className={activeTab === "emergency-calls" ? "block" : "hidden"}>
-          <EmergencyCallsModule />
-        </div>
-        <div className={activeTab === "sos-signal" ? "block" : "hidden"}>
-          <SosSignalModule stopSignalRef={stopSosRef} />
-        </div>
-        <div className={activeTab === "lightning" ? "block" : "hidden"}>
-          <LightningTrackerModule />
-        </div>
-      </main>
+        {/* Keep all 4 modules mounted so switching main tabs preserves sub-steps, inputs, and timers */}
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-7">
+          <div className={activeTab === "survival" ? "block anim-panel-enter" : "hidden"}>
+            <SurvivalCalculatorModule onNavigateTab={handleTabChange} />
+          </div>
+          <div className={activeTab === "first-aid" ? "block anim-panel-enter" : "hidden"}>
+            <FirstAidVoiceModule stopVoiceRef={stopVoiceRef} />
+          </div>
+          <div className={activeTab === "medical-id" ? "block anim-panel-enter" : "hidden"}>
+            <MedicalIdModule />
+          </div>
+          <div className={activeTab === "emergency-calls" ? "block anim-panel-enter" : "hidden"}>
+            <EmergencyCallsModule />
+          </div>
+          <div className={activeTab === "sos-signal" ? "block anim-panel-enter" : "hidden"}>
+            <SosSignalModule stopSignalRef={stopSosRef} />
+          </div>
+          <div className={activeTab === "lightning" ? "block anim-panel-enter" : "hidden"}>
+            <LightningTrackerModule />
+          </div>
+        </main>
+      </div>
+
+      <ReadyKitAiDrawer onNavigateTab={handleTabChange} />
     </div>
   );
 }

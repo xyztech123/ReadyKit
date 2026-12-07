@@ -1,24 +1,52 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --canvas: #0c0e12;
-  --surface: #13161c;
-  --surface-elevated: #181c24;
-  --border-hairline: #242933;
-  --text-primary: #f4f4f5;
-  --text-muted: #94a3b8;
+  --canvas: #f4f6fa;
+  --surface: #ffffff;
+  --surface-subtle: #f8fafc;
+  --surface-elevated: #eff3f8;
+  --border-hairline: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-faint: #94a3b8;
   --accent-amber: #f59e0b;
   --accent-red: #ef4444;
   --accent-emerald: #10b981;
+  --scrollbar-track: #eef2f6;
+  --scrollbar-thumb: #cbd5e1;
+  --scrollbar-thumb-hover: #94a3b8;
+}
+
+.dark {
+  --canvas: #0c0e12;
+  --surface: #13161c;
+  --surface-subtle: #0c0e12;
+  --surface-elevated: #181c24;
+  --border-hairline: #242933;
+  --border-strong: #334155;
+  --text-primary: #f4f4f5;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-faint: #64748b;
+  --scrollbar-track: #0c0e12;
+  --scrollbar-thumb: #242933;
+  --scrollbar-thumb-hover: #334155;
 }
 
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
   --color-surface-elevated: var(--surface-elevated);
   --color-hairline: var(--border-hairline);
+  --color-border-strong: var(--border-strong);
   --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
   --color-muted: var(--text-muted);
+  --color-faint: var(--text-faint);
   --color-amber-signal: var(--accent-amber);
   --color-red-signal: var(--accent-red);
   --color-emerald-safe: var(--accent-emerald);
@@ -53,15 +81,15 @@ textarea {
   height: 5px;
 }
 .tabs-scrollbar::-webkit-scrollbar-track {
-  background: #13161c;
+  background: var(--scrollbar-track);
   border-radius: 9999px;
 }
 .tabs-scrollbar::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 .tabs-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: var(--scrollbar-thumb-hover);
 }
 
 .no-number-spin::-webkit-inner-spin-button,
@@ -85,17 +113,17 @@ textarea {
 }
 
 ::-webkit-scrollbar-track {
-  background: #0c0e12;
+  background: var(--scrollbar-track);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #242933;
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: var(--scrollbar-thumb-hover);
 }
 
 /* Print stylesheet: isolate Emergency Medical ID Card for crisp lamination printout */
@@ -371,15 +399,242 @@ textarea {
   transition: left 90ms linear;
 }
 
+/* ── ReadyKit Interface Motion (Restrained & Instrument-Grade) ── */
+@keyframes panel-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-panel-enter {
+  animation: panel-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes drawer-backdrop-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes drawer-backdrop-out {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.anim-drawer-backdrop {
+  animation: drawer-backdrop-in 180ms ease-out both;
+}
+
+.anim-drawer-backdrop-out {
+  animation: drawer-backdrop-out 150ms ease-in forwards;
+}
+
+@keyframes drawer-panel-in {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawer-panel-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+.anim-drawer-panel {
+  transform-origin: bottom right;
+  animation: drawer-panel-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.anim-drawer-panel-out {
+  transform-origin: bottom right;
+  animation: drawer-panel-out 160ms ease-in forwards;
+}
+
+@keyframes msg-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-msg-enter {
+  animation: msg-enter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes chip-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-chip-enter {
+  animation: chip-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fab-breathe {
+  0% {
+    transform: scale(1);
+    opacity: 0.32;
+  }
+  70%,
+  100% {
+    transform: scale(1.18);
+    opacity: 0;
+  }
+}
+
+.anim-fab-breathe {
+  animation: fab-breathe 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes fab-breathe-rapid {
+  0% {
+    transform: scale(1);
+    opacity: 0.58;
+  }
+  100% {
+    transform: scale(1.36);
+    opacity: 0;
+  }
+}
+
+.anim-fab-breathe-rapid {
+  animation: fab-breathe-rapid 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes typing-dot-wave {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.38;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+.anim-typing-dot {
+  animation: typing-dot-wave 1.05s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.tab-indicator-pill {
+  will-change: transform, width;
+}
+
+/* Whole-page seismic tremor triggered when selecting Earthquake */
+@keyframes earthquake-tremor {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  8% {
+    transform: translate3d(-4px, -2px, 0) rotate(-0.18deg);
+  }
+  18% {
+    transform: translate3d(5px, 3px, 0) rotate(0.24deg);
+  }
+  28% {
+    transform: translate3d(-5px, 2px, 0) rotate(-0.22deg);
+  }
+  40% {
+    transform: translate3d(4px, -3px, 0) rotate(0.18deg);
+  }
+  52% {
+    transform: translate3d(-4px, 2px, 0) rotate(-0.14deg);
+  }
+  65% {
+    transform: translate3d(3px, -1px, 0) rotate(0.1deg);
+  }
+  78% {
+    transform: translate3d(-2px, 1px, 0) rotate(-0.06deg);
+  }
+  90% {
+    transform: translate3d(1px, 0, 0) rotate(0.03deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+.anim-earthquake-tremor {
+  will-change: transform;
+  animation: earthquake-tremor 0.58s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+/* Temporary 200ms cross-fade applied only during manual Light/Dark switch */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition-property: background-color, color, border-color, box-shadow, fill, stroke !important;
+  transition-duration: 200ms !important;
+  transition-timing-function: ease !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .anim-lightning-flash,
-  .anim-soundwave-ring {
+  .anim-soundwave-ring,
+  .anim-panel-enter,
+  .anim-drawer-backdrop,
+  .anim-drawer-backdrop-out,
+  .anim-drawer-panel,
+  .anim-drawer-panel-out,
+  .anim-msg-enter,
+  .anim-chip-enter,
+  .anim-fab-breathe,
+  .anim-fab-breathe-rapid,
+  .anim-typing-dot,
+  .anim-earthquake-tremor {
     animation: none !important;
+  }
+
+  .anim-lightning-flash,
+  .anim-soundwave-ring,
+  .anim-fab-breathe,
+  .anim-fab-breathe-rapid {
     opacity: 0;
   }
 
   .lightning-gauge-needle,
-  .lightning-gauge-needle-live {
+  .lightning-gauge-needle-live,
+  .tab-indicator-pill,
+  .theme-transition,
+  .theme-transition *,
+  .theme-transition *::before,
+  .theme-transition *::after {
     transition: none !important;
   }
 }

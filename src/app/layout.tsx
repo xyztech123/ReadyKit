@@ -6,7 +6,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0C0E12",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F4F6FA" },
+    { media: "(prefers-color-scheme: dark)", color: "#0C0E12" },
+  ],
 };
 
 const inter = Inter({
@@ -32,13 +35,19 @@ export const metadata: Metadata = {
   },
 };
 
+const THEME_BOOT_SCRIPT = `(function(){try{var t=localStorage.getItem("readykit_theme_v1");var d=document.documentElement;if(t==="dark"){d.classList.add("dark");}else{d.classList.remove("dark");}}catch(e){}})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased dark`}
+      suppressHydrationWarning
+      className={`${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#0C0E12] text-[#F4F4F5] selection:bg-amber-500/20 selection:text-amber-300">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
+      <body className="min-h-full flex flex-col bg-canvas text-primary selection:bg-amber-500/20 selection:text-amber-800 dark:selection:text-amber-300">
         {children}
       </body>
     </html>

@@ -548,16 +548,16 @@ export function MedicalIdModule() {
   // STEP 1: CLEAN FOCUSED FORM
   if (step === 1) {
     return (
-      <section className="mx-auto max-w-xl rounded-2xl border border-[#242933] bg-[#13161C] p-5 sm:p-8 no-print">
+      <section key="med-step-1" className="anim-panel-enter mx-auto max-w-xl rounded-2xl border border-hairline bg-surface p-5 shadow-xs dark:shadow-none sm:p-8 no-print">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <div className="font-mono text-xs uppercase tracking-wider text-amber-400">
+            <div className="font-mono text-xs uppercase tracking-wider text-amber-700 dark:text-amber-400">
               Step 1 of 2 · Offline QR Card
             </div>
-            <h2 className="mt-1 text-xl font-bold text-[#F4F4F5] sm:text-2xl">
+            <h2 className="mt-1 text-xl font-bold text-primary sm:text-2xl">
               Enter Medical Details
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-[#94A3B8]">
+            <p className="mt-1 text-sm leading-relaxed text-muted">
               Stored directly inside a plain-text QR code—readable in Airplane Mode.
             </p>
           </div>
@@ -565,7 +565,7 @@ export function MedicalIdModule() {
             <button
               type="button"
               onClick={() => setProfile(DEFAULT_PROFILE)}
-              className="min-h-[40px] whitespace-nowrap rounded-lg border border-[#242933] bg-[#0C0E12] px-3 py-1.5 text-xs font-medium text-[#94A3B8] transition-colors hover:text-[#F4F4F5]"
+              className="min-h-[40px] whitespace-nowrap rounded-lg border border-hairline bg-surface-subtle px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-border-strong hover:text-primary"
             >
               Sample
             </button>
@@ -573,7 +573,7 @@ export function MedicalIdModule() {
               type="button"
               aria-label="Clear form"
               onClick={() => setProfile(EMPTY_PROFILE)}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#242933] bg-[#0C0E12] text-[#94A3B8] transition-colors hover:text-[#F4F4F5]"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-hairline bg-surface-subtle text-muted transition-colors hover:border-border-strong hover:text-primary"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -582,9 +582,9 @@ export function MedicalIdModule() {
 
         <div className="mt-6 space-y-5">
           {/* ID Face Photo (Optional) */}
-          <div className="rounded-xl border border-[#242933] bg-[#0C0E12] p-4 sm:p-5">
+          <div className="rounded-xl border border-hairline bg-surface-subtle p-4 sm:p-5">
             <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
-              <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-[#334155] bg-[#13161C]">
+              <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-border-strong bg-surface">
                 {profile.photoDataUrl ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
                   <img
@@ -593,15 +593,15 @@ export function MedicalIdModule() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <User className="h-10 w-10 text-[#64748B]" />
+                  <User className="h-10 w-10 text-faint" />
                 )}
               </div>
 
               <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-[#F4F4F5]">
+                <div className="text-sm font-semibold text-primary">
                   Face Photo on ID Card (Optional)
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-[#94A3B8]">
+                <p className="mt-1 text-xs leading-relaxed text-muted">
                   Shown on your ID card, PNG download &amp; print copy for quick visual identification.
                 </p>
 
@@ -617,17 +617,17 @@ export function MedicalIdModule() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#242933] bg-[#13161C] px-3.5 py-2 text-xs font-medium text-[#F4F4F5] transition-colors hover:border-amber-500/60"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-hairline bg-surface px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:border-amber-500/60"
                   >
-                    <Upload className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    <Upload className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>Upload Photo</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleOpenCamera}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#242933] bg-[#13161C] px-3.5 py-2 text-xs font-medium text-[#F4F4F5] transition-colors hover:border-amber-500/60"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-hairline bg-surface px-3.5 py-2 text-xs font-medium text-primary transition-colors hover:border-amber-500/60"
                   >
-                    <Camera className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                    <Camera className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                     <span>Take Photo</span>
                   </button>
                   {profile.photoDataUrl && (
@@ -637,7 +637,7 @@ export function MedicalIdModule() {
                         updateField("photoDataUrl", "");
                         setPhotoError(null);
                       }}
-                      className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-300 transition-colors hover:bg-red-500/20"
+                      className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-medium text-red-700 transition-colors hover:bg-red-100 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300 dark:hover:bg-red-500/20"
                     >
                       <X className="h-3.5 w-3.5 shrink-0" />
                       <span>Remove</span>
@@ -648,11 +648,11 @@ export function MedicalIdModule() {
             </div>
 
             {cameraOpen && (
-              <div className="mt-4 space-y-3 border-t border-[#242933] pt-4">
-                <div className="text-center font-mono text-[11px] uppercase tracking-wider text-[#94A3B8]">
+              <div className="mt-4 space-y-3 border-t border-hairline pt-4">
+                <div className="text-center font-mono text-[11px] uppercase tracking-wider text-muted">
                   Live Camera Preview · Center Your Face
                 </div>
-                <div className="mx-auto w-full max-w-[240px] overflow-hidden rounded-xl border border-[#334155] bg-black">
+                <div className="mx-auto w-full max-w-[240px] overflow-hidden rounded-xl border border-border-strong bg-black">
                   <video
                     ref={videoRef}
                     autoPlay
@@ -665,7 +665,7 @@ export function MedicalIdModule() {
                   <button
                     type="button"
                     onClick={handleCaptureCamera}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-[#0C0E12] transition-colors hover:bg-amber-400"
+                    className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 transition-colors hover:bg-amber-400"
                   >
                     <Camera className="h-4 w-4 shrink-0" />
                     <span>Capture Photo</span>
@@ -673,7 +673,7 @@ export function MedicalIdModule() {
                   <button
                     type="button"
                     onClick={stopCamera}
-                    className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#242933] bg-[#13161C] px-4 py-2 text-xs font-medium text-[#94A3B8] transition-colors hover:text-[#F4F4F5]"
+                    className="inline-flex min-h-[42px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-hairline bg-surface px-4 py-2 text-xs font-medium text-muted transition-colors hover:text-primary"
                   >
                     <span>Cancel</span>
                   </button>
@@ -682,7 +682,7 @@ export function MedicalIdModule() {
             )}
 
             {photoError && (
-              <p className="mt-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs leading-relaxed text-red-300">
+              <p className="mt-3 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                 {photoError}
               </p>
             )}
@@ -690,7 +690,7 @@ export function MedicalIdModule() {
 
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
             <div className="col-span-2">
-              <label htmlFor="med-name" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+              <label htmlFor="med-name" className="mb-1.5 block text-xs font-medium text-muted">
                 Full Name
               </label>
               <input
@@ -700,11 +700,11 @@ export function MedicalIdModule() {
                 value={profile.fullName}
                 onChange={(e) => updateField("fullName", e.target.value)}
                 placeholder="e.g. Aarav Sharma"
-                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+                className="min-h-[44px] w-full rounded-lg border border-hairline bg-surface-subtle px-3.5 py-2.5 text-base text-primary placeholder:text-faint focus:border-amber-500 focus:outline-none sm:text-sm"
               />
             </div>
             <div>
-              <label htmlFor="med-age" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+              <label htmlFor="med-age" className="mb-1.5 block text-xs font-medium text-muted">
                 Age
               </label>
               <input
@@ -715,18 +715,18 @@ export function MedicalIdModule() {
                 value={profile.age}
                 onChange={(e) => updateField("age", e.target.value)}
                 placeholder="16"
-                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 font-mono text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+                className="min-h-[44px] w-full rounded-lg border border-hairline bg-surface-subtle px-3.5 py-2.5 font-mono text-base text-primary placeholder:text-faint focus:border-amber-500 focus:outline-none sm:text-sm"
               />
             </div>
             <div>
-              <label htmlFor="med-gender" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+              <label htmlFor="med-gender" className="mb-1.5 block text-xs font-medium text-muted">
                 Gender
               </label>
               <select
                 id="med-gender"
                 value={profile.gender ?? ""}
                 onChange={(e) => updateField("gender", e.target.value)}
-                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3 py-2.5 text-base text-[#F4F4F5] focus:border-amber-500 focus:outline-none sm:text-sm"
+                className="min-h-[44px] w-full rounded-lg border border-hairline bg-surface-subtle px-3 py-2.5 text-base text-primary focus:border-amber-500 focus:outline-none sm:text-sm"
               >
                 <option value="">Select</option>
                 {GENDER_OPTIONS.map((g) => (
@@ -739,7 +739,7 @@ export function MedicalIdModule() {
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+            <span className="mb-1.5 block text-xs font-medium text-muted">
               Blood Group
             </span>
             <div className="grid grid-cols-4 gap-2">
@@ -752,8 +752,8 @@ export function MedicalIdModule() {
                     onClick={() => updateField("bloodGroup", bg)}
                     className={`min-h-[44px] rounded-lg border py-2.5 font-mono text-sm font-semibold transition-colors active:scale-95 ${
                       active
-                        ? "border-red-500/70 bg-red-500/15 text-red-300"
-                        : "border-[#242933] bg-[#0C0E12] text-[#94A3B8] hover:text-[#F4F4F5]"
+                        ? "border-red-500/70 bg-red-50 text-red-700 dark:bg-red-500/15 dark:text-red-300"
+                        : "border-hairline bg-surface-subtle text-muted hover:border-border-strong hover:text-primary"
                     }`}
                   >
                     {bg}
@@ -764,7 +764,7 @@ export function MedicalIdModule() {
           </div>
 
           <div>
-            <label htmlFor="med-allergies" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+            <label htmlFor="med-allergies" className="mb-1.5 block text-xs font-medium text-muted">
               Allergies (Medicine / Food)
             </label>
             <textarea
@@ -774,12 +774,12 @@ export function MedicalIdModule() {
               value={profile.allergies}
               onChange={(e) => updateField("allergies", e.target.value)}
               placeholder="e.g. Penicillin allergy, Peanut sensitivity"
-              className="w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+              className="w-full rounded-lg border border-hairline bg-surface-subtle px-3.5 py-2.5 text-base text-primary placeholder:text-faint focus:border-amber-500 focus:outline-none sm:text-sm"
             />
           </div>
 
           <div>
-            <label htmlFor="med-medications" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+            <label htmlFor="med-medications" className="mb-1.5 block text-xs font-medium text-muted">
               Daily Medicines &amp; Medical Conditions
             </label>
             <textarea
@@ -789,13 +789,13 @@ export function MedicalIdModule() {
               value={profile.medications ?? ""}
               onChange={(e) => updateField("medications", e.target.value)}
               placeholder="e.g. Salbutamol inhaler (Asthma), Insulin, BP medicine"
-              className="w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+              className="w-full rounded-lg border border-hairline bg-surface-subtle px-3.5 py-2.5 text-base text-primary placeholder:text-faint focus:border-amber-500 focus:outline-none sm:text-sm"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="med-ice-name" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+              <label htmlFor="med-ice-name" className="mb-1.5 block text-xs font-medium text-muted">
                 Primary Emergency Contact
               </label>
               <input
@@ -805,11 +805,11 @@ export function MedicalIdModule() {
                 value={profile.emergencyContactName}
                 onChange={(e) => updateField("emergencyContactName", e.target.value)}
                 placeholder="Rajesh Sharma (Father)"
-                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+                className="min-h-[44px] w-full rounded-lg border border-hairline bg-surface-subtle px-3.5 py-2.5 text-base text-primary placeholder:text-faint focus:border-amber-500 focus:outline-none sm:text-sm"
               />
             </div>
             <div>
-              <label htmlFor="med-ice-phone" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+              <label htmlFor="med-ice-phone" className="mb-1.5 block text-xs font-medium text-muted">
                 Primary Emergency Phone
               </label>
               <input
@@ -819,14 +819,14 @@ export function MedicalIdModule() {
                 value={profile.emergencyPhone}
                 onChange={(e) => updateField("emergencyPhone", e.target.value)}
                 placeholder="+91 98110 42710"
-                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 font-mono text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+                className="min-h-[44px] w-full rounded-lg border border-hairline bg-surface-subtle px-3.5 py-2.5 font-mono text-base text-primary placeholder:text-faint focus:border-amber-500 focus:outline-none sm:text-sm"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor="med-ice-secondary" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+              <label htmlFor="med-ice-secondary" className="mb-1.5 block text-xs font-medium text-muted">
                 Backup Contact (Name &amp; Phone)
               </label>
               <input
@@ -836,11 +836,11 @@ export function MedicalIdModule() {
                 value={profile.secondaryContact ?? ""}
                 onChange={(e) => updateField("secondaryContact", e.target.value)}
                 placeholder="Meera Sharma | +91 98110 42711"
-                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+                className="min-h-[44px] w-full rounded-lg border border-hairline bg-surface-subtle px-3.5 py-2.5 text-base text-primary placeholder:text-faint focus:border-amber-500 focus:outline-none sm:text-sm"
               />
             </div>
             <div>
-              <label htmlFor="med-location" className="mb-1.5 block text-xs font-medium text-[#94A3B8]">
+              <label htmlFor="med-location" className="mb-1.5 block text-xs font-medium text-muted">
                 Home City / Village
               </label>
               <input
@@ -850,19 +850,17 @@ export function MedicalIdModule() {
                 value={profile.location}
                 onChange={(e) => updateField("location", e.target.value)}
                 placeholder="e.g. Varanasi, Uttar Pradesh"
-                className="min-h-[44px] w-full rounded-lg border border-[#242933] bg-[#0C0E12] px-3.5 py-2.5 text-base text-[#F4F4F5] placeholder:text-[#64748B] focus:border-amber-500 focus:outline-none sm:text-sm"
+                className="min-h-[44px] w-full rounded-lg border border-hairline bg-surface-subtle px-3.5 py-2.5 text-base text-primary placeholder:text-faint focus:border-amber-500 focus:outline-none sm:text-sm"
               />
             </div>
           </div>
-
-
         </div>
 
         <div className="mt-7">
           <button
             type="button"
             onClick={handleGenerateCard}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 py-3.5 text-sm font-semibold text-[#0C0E12] transition-colors hover:bg-amber-400 active:scale-[0.99]"
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 py-3.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 active:scale-[0.99]"
           >
             <span>Generate Offline QR Card</span>
             <ArrowRight className="h-4 w-4" />
@@ -875,23 +873,23 @@ export function MedicalIdModule() {
   // STEP 2: SCANNABLE CARD & EXPORT
   if (isGeneratingCard) {
     return (
-      <section className="mx-auto max-w-3xl py-2 no-print">
-        <div className="relative overflow-hidden rounded-2xl border border-[#242933] bg-[#13161C] p-6 sm:p-8">
-          <div className="pointer-events-none absolute top-0 left-0 h-0.5 w-1/3 bg-amber-400 anim-ai-scan" />
+      <section className="anim-panel-enter mx-auto max-w-3xl py-2 no-print">
+        <div className="relative overflow-hidden rounded-2xl border border-hairline bg-surface p-6 shadow-xs dark:shadow-none sm:p-8">
+          <div className="pointer-events-none absolute top-0 left-0 h-0.5 w-1/3 bg-amber-500 anim-ai-scan dark:bg-amber-400" />
           <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-400">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 text-amber-600 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-400">
               <Cpu className="h-5 w-5 animate-spin" />
             </div>
             <div>
-              <div className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-400">
+              <div className="font-mono text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                 Preparing Offline Card
               </div>
-              <h2 className="mt-0.5 text-lg font-bold text-[#F4F4F5] sm:text-xl">
+              <h2 className="mt-0.5 text-lg font-bold text-primary sm:text-xl">
                 Building scannable QR code...
               </h2>
             </div>
           </div>
-          <p className="mt-4 font-mono text-xs text-[#94A3B8]">
+          <p className="mt-4 font-mono text-xs text-muted">
             Packing {qrPayload.length} bytes of plain text for offline camera scans.
           </p>
         </div>
@@ -900,12 +898,12 @@ export function MedicalIdModule() {
   }
 
   return (
-    <div className="anim-manifest-reveal mx-auto max-w-3xl space-y-5 py-1 sm:py-2">
+    <div key="med-step-2" className="anim-panel-enter mx-auto max-w-3xl space-y-5 py-1 sm:py-2">
       <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 no-print">
         <button
           type="button"
           onClick={() => setStep(1)}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#242933] bg-[#13161C] px-4 py-2.5 text-sm font-medium text-[#F4F4F5] transition-colors hover:border-[#334155]"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-hairline bg-surface px-4 py-2.5 text-sm font-medium text-primary shadow-xs transition-colors hover:border-border-strong dark:shadow-none"
         >
           <ArrowLeft className="h-4 w-4 shrink-0" />
           <span>Edit Details</span>
@@ -914,7 +912,7 @@ export function MedicalIdModule() {
         <button
           type="button"
           onClick={() => window.print()}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#242933] bg-[#13161C] px-4 py-2.5 text-sm font-medium text-[#F4F4F5] transition-colors hover:border-amber-500/50 sm:ml-auto"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-hairline bg-surface px-4 py-2.5 text-sm font-medium text-primary shadow-xs transition-colors hover:border-amber-500/50 dark:shadow-none sm:ml-auto"
         >
           <Printer className="h-4 w-4 shrink-0" />
           <span>Print Card</span>
@@ -923,7 +921,7 @@ export function MedicalIdModule() {
           type="button"
           onClick={handleDownloadPng}
           disabled={!qrDataUrl}
-          className="col-span-2 inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-[#0C0E12] transition-colors hover:bg-amber-400 active:scale-[0.99] disabled:opacity-50 sm:col-span-1 sm:min-h-[44px]"
+          className="col-span-2 inline-flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-amber-400 active:scale-[0.99] disabled:opacity-50 sm:col-span-1 sm:min-h-[44px]"
         >
           <Download className="h-4 w-4 shrink-0" />
           <span>Download PNG</span>
@@ -932,7 +930,7 @@ export function MedicalIdModule() {
 
       {/* Printable ID Card */}
       <div className="print-only-card-wrapper">
-        <article className="print-card overflow-hidden rounded-2xl border border-[#242933] bg-[#13161C] shadow-xl">
+        <article className="print-card overflow-hidden rounded-2xl border border-hairline bg-surface shadow-lg dark:shadow-xl">
           <div className="print-badge-red flex items-center justify-between gap-2 bg-red-600 px-4 py-3 text-white sm:px-6 sm:py-3.5">
             <div className="flex min-w-0 items-center gap-2">
               <ShieldAlert className="h-4 w-4 shrink-0" />
@@ -951,21 +949,21 @@ export function MedicalIdModule() {
                   <img
                     src={profile.photoDataUrl}
                     alt={`${(profile.fullName ?? "").trim() || "Person"} portrait`}
-                    className="h-24 w-24 shrink-0 rounded-xl border-2 border-[#334155] object-cover sm:h-28 sm:w-28"
+                    className="h-24 w-24 shrink-0 rounded-xl border-2 border-border-strong object-cover sm:h-28 sm:w-28"
                   />
                 ) : (
-                  <div className="flex h-16 w-20 shrink-0 flex-col items-center justify-center rounded-xl border border-red-500/50 bg-[#0C0E12] text-center">
-                    <span className="font-mono text-[10px] uppercase text-[#94A3B8]">Blood</span>
-                    <span className="font-mono text-2xl font-bold text-red-400">
+                  <div className="flex h-16 w-20 shrink-0 flex-col items-center justify-center rounded-xl border border-red-300 bg-red-50 text-center dark:border-red-500/50 dark:bg-[#0C0E12]">
+                    <span className="font-mono text-[10px] uppercase text-muted">Blood</span>
+                    <span className="font-mono text-2xl font-bold text-red-600 dark:text-red-400">
                       {profile.bloodGroup}
                     </span>
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-lg font-bold leading-snug break-words text-[#F4F4F5] sm:text-xl">
+                  <h3 className="text-lg font-bold leading-snug break-words text-primary sm:text-xl">
                     {(profile.fullName ?? "").trim() || "NOT SPECIFIED"}
                   </h3>
-                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#94A3B8]">
+                  <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                     <span className="whitespace-nowrap font-mono">
                       Age: {(profile.age ?? "").trim() || "N/A"}
                       {(profile.gender ?? "").trim() ? ` · ${(profile.gender ?? "").trim()}` : ""}
@@ -978,11 +976,11 @@ export function MedicalIdModule() {
                     </span>
                   </div>
                   {profile.photoDataUrl && (
-                    <div className="mt-2.5 inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-red-500/50 bg-[#0C0E12] px-3 py-1">
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#94A3B8]">
+                    <div className="mt-2.5 inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-red-300 bg-red-50 px-3 py-1 dark:border-red-500/50 dark:bg-[#0C0E12]">
+                      <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
                         Blood Group
                       </span>
-                      <span className="font-mono text-lg font-bold text-red-400">
+                      <span className="font-mono text-lg font-bold text-red-600 dark:text-red-400">
                         {profile.bloodGroup}
                       </span>
                     </div>
@@ -990,51 +988,51 @@ export function MedicalIdModule() {
                 </div>
               </div>
 
-              <div className="rounded-xl bg-[#0C0E12] p-3.5 sm:p-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-400">
+              <div className="rounded-xl border border-hairline bg-surface-subtle p-3.5 sm:p-4 dark:border-transparent">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-400">
                   <HeartPulse className="h-4 w-4 shrink-0" />
                   <span>Allergies</span>
                 </div>
-                <p className="mt-1.5 break-words text-sm leading-relaxed text-[#F4F4F5]">
+                <p className="mt-1.5 break-words text-sm leading-relaxed text-primary">
                   {(profile.allergies ?? "").trim() || "None reported"}
                 </p>
               </div>
 
-              <div className="rounded-xl bg-[#0C0E12] p-3.5 sm:p-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-400">
+              <div className="rounded-xl border border-hairline bg-surface-subtle p-3.5 sm:p-4 dark:border-transparent">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-sky-700 dark:text-sky-400">
                   <Pill className="h-4 w-4 shrink-0" />
                   <span>Daily Medicines &amp; Conditions</span>
                 </div>
-                <p className="mt-1.5 break-words text-sm leading-relaxed text-[#F4F4F5]">
+                <p className="mt-1.5 break-words text-sm leading-relaxed text-primary">
                   {(profile.medications ?? "").trim() || "None reported"}
                 </p>
               </div>
 
-              <div className="rounded-xl bg-[#0C0E12] p-3.5 sm:p-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
+              <div className="rounded-xl border border-hairline bg-surface-subtle p-3.5 sm:p-4 dark:border-transparent">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
                   <PhoneCall className="h-4 w-4 shrink-0" />
                   <span>Emergency Contacts</span>
                 </div>
-                <div className="mt-1.5 break-words text-sm font-semibold text-[#F4F4F5]">
+                <div className="mt-1.5 break-words text-sm font-semibold text-primary">
                   {(profile.emergencyContactName ?? "").trim() || "Not specified"}
                 </div>
-                <div className="mt-0.5 break-all font-mono text-base font-bold text-amber-400 tabular-nums">
+                <div className="mt-0.5 break-all font-mono text-base font-bold text-amber-700 tabular-nums dark:text-amber-400">
                   {(profile.emergencyPhone ?? "").trim() || "Phone not set"}
                 </div>
                 {(profile.secondaryContact ?? "").trim() && (
-                  <div className="mt-2 border-t border-[#242933] pt-2 break-words text-xs leading-relaxed text-[#94A3B8]">
-                    <span className="font-semibold text-[#F4F4F5]">Backup:</span>{" "}
+                  <div className="mt-2 border-t border-hairline pt-2 break-words text-xs leading-relaxed text-muted">
+                    <span className="font-semibold text-primary">Backup:</span>{" "}
                     {(profile.secondaryContact ?? "").trim()}
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-xl bg-[#0C0E12] p-5 sm:p-6 md:col-span-5">
+            <div className="flex flex-col items-center justify-center rounded-xl border border-hairline bg-surface-subtle p-5 sm:p-6 md:col-span-5 dark:border-transparent">
               {qrError ? (
-                <div className="text-center text-xs text-red-400">{qrError}</div>
+                <div className="text-center text-xs text-red-600 dark:text-red-400">{qrError}</div>
               ) : qrDataUrl ? (
-                <div className="rounded-lg bg-white p-3">
+                <div className="rounded-lg border border-hairline bg-white p-3 shadow-xs dark:border-transparent dark:shadow-none">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={qrDataUrl}
@@ -1043,15 +1041,15 @@ export function MedicalIdModule() {
                   />
                 </div>
               ) : (
-                <div className="flex h-48 w-48 items-center justify-center text-xs text-[#94A3B8]">
+                <div className="flex h-48 w-48 items-center justify-center text-xs text-muted">
                   Generating QR...
                 </div>
               )}
-              <div className="mt-3.5 flex items-center gap-1.5 font-mono text-xs text-emerald-400">
+              <div className="mt-3.5 flex items-center gap-1.5 font-mono text-xs text-emerald-700 dark:text-emerald-400">
                 <WifiOff className="h-3.5 w-3.5 shrink-0" />
                 <span>Scan in Airplane Mode</span>
               </div>
-              <p className="mt-1.5 max-w-[220px] text-center text-[11px] leading-relaxed text-[#94A3B8]">
+              <p className="mt-1.5 max-w-[220px] text-center text-[11px] leading-relaxed text-muted">
                 Contains blood group, allergies, daily medicines &amp; emergency contacts
               </p>
             </div>
@@ -1064,7 +1062,7 @@ export function MedicalIdModule() {
           <button
             type="button"
             onClick={() => setShowHowToUse((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-400 transition-colors hover:text-amber-300"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-700 transition-colors hover:text-amber-600 dark:text-amber-400 dark:hover:text-amber-300"
           >
             <HelpCircle className="h-4 w-4" />
             <span>How to use</span>
@@ -1078,7 +1076,7 @@ export function MedicalIdModule() {
           <button
             type="button"
             onClick={() => setShowRawPayload((v) => !v)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#94A3B8] hover:text-[#F4F4F5]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-primary"
           >
             {showRawPayload ? (
               <ChevronUp className="h-3.5 w-3.5" />
@@ -1092,35 +1090,35 @@ export function MedicalIdModule() {
         </div>
 
         {showHowToUse && (
-          <div className="rounded-xl border border-[#242933] bg-[#13161C] p-5 text-sm text-[#F4F4F5]">
-            <h3 className="text-sm font-semibold text-amber-400">
+          <div className="rounded-xl border border-hairline bg-surface p-5 text-sm text-primary shadow-xs dark:shadow-none">
+            <h3 className="text-sm font-semibold text-amber-700 dark:text-amber-400">
               How to Use Your ReadyKit Offline QR Card &amp; App
             </h3>
-            <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-[#CBD5E1]">
+            <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-secondary">
               <li>
-                <span className="font-semibold text-[#F4F4F5]">1. Set as Phone Lock Screen Wallpaper:</span>{" "}
-                Click <span className="font-semibold text-[#F4F4F5]">Download PNG</span> and set the saved image as your phone&apos;s lock screen wallpaper. First responders can read your details and scan your QR without unlocking your phone.
+                <span className="font-semibold text-primary">1. Set as Phone Lock Screen Wallpaper:</span>{" "}
+                Click <span className="font-semibold text-primary">Download PNG</span> and set the saved image as your phone&apos;s lock screen wallpaper. First responders can read your details and scan your QR without unlocking your phone.
               </li>
               <li>
-                <span className="font-semibold text-[#F4F4F5]">2. Print &amp; Carry in Wallet or Bag:</span>{" "}
-                Click <span className="font-semibold text-[#F4F4F5]">Print Card</span>, cut it out, and keep a copy inside your wallet, school bag, or emergency go-bag in case your phone battery runs out.
+                <span className="font-semibold text-primary">2. Print &amp; Carry in Wallet or Bag:</span>{" "}
+                Click <span className="font-semibold text-primary">Print Card</span>, cut it out, and keep a copy inside your wallet, school bag, or emergency go-bag in case your phone battery runs out.
               </li>
               <li>
-                <span className="font-semibold text-[#F4F4F5]">3. Works 100% Offline (No Internet Needed):</span>{" "}
+                <span className="font-semibold text-primary">3. Works 100% Offline (No Internet Needed):</span>{" "}
                 All medical info is saved inside the QR pattern as plain text. Any normal smartphone camera can scan and read it even in Airplane Mode or zero-network zones.
               </li>
               <li>
-                <span className="font-semibold text-[#F4F4F5]">4. Use the Full ReadyKit Toolkit:</span>{" "}
+                <span className="font-semibold text-primary">4. Use the Full ReadyKit Toolkit:</span>{" "}
                 Plan drinking water, chlorine drops, food, and your go-bag checklist in{" "}
-                <span className="font-semibold text-[#F4F4F5]">Survival &amp; Water</span>, use{" "}
-                <span className="font-semibold text-[#F4F4F5]">Voice First-Aid</span> for hands-free spoken emergency steps, and generate a QR card here for every family member.
+                <span className="font-semibold text-primary">Survival &amp; Water</span>, use{" "}
+                <span className="font-semibold text-primary">Voice First-Aid</span> for hands-free spoken emergency steps, and generate a QR card here for every family member.
               </li>
             </ul>
           </div>
         )}
 
         {showRawPayload && (
-          <pre className="overflow-x-auto rounded-xl border border-[#242933] bg-[#13161C] p-4 font-mono text-xs leading-relaxed text-[#F4F4F5]">
+          <pre className="overflow-x-auto rounded-xl border border-hairline bg-surface p-4 font-mono text-xs leading-relaxed text-primary shadow-xs dark:shadow-none">
             {qrPayload}
           </pre>
         )}
