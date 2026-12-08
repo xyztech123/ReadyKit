@@ -1,4 +1,4 @@
-const CACHE_NAME = "readykit-offline-v2";
+const CACHE_NAME = "readykit-offline-v3";
 const BASE_PATH = self.location.pathname.replace(/\/sw\.js$/, "");
 const APP_ROOT = `${BASE_PATH}/`;
 
@@ -10,13 +10,23 @@ const PRECACHE_URLS = [
   `${BASE_PATH}/readykit-logo.png`,
   `${BASE_PATH}/icon.png`,
   `${BASE_PATH}/apple-icon.png`,
+  `${BASE_PATH}/models/ai-calculator-robot.glb`,
+  `${BASE_PATH}/models/ai-companion-robot.glb`,
+  `${BASE_PATH}/models/first-aid-kit.glb`,
+  `${BASE_PATH}/models/sos-beacon.glb`,
+  `${BASE_PATH}/models/storm-cloud.glb`,
+  `${BASE_PATH}/models/water-purifier.glb`,
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) =>
+        Promise.allSettled(
+          PRECACHE_URLS.map((assetUrl) => cache.add(assetUrl))
+        )
+      )
       .then(() => self.skipWaiting())
       .catch(() => {})
   );
@@ -52,23 +62,27 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(async () => {
-          const cached = await caches.match(APP_ROOT);
+          const cached =
+            (await caches.match(APP_ROOT, { ignoreSearch: true })) ||
+            (await caches.match(request, { ignoreSearch: true }));
           return cached || Response.error();
         })
     );
     return;
   }
 
-  // Static Next.js bundles & icons: cache-first for instant offline startup
+  // Static Next.js bundles, 3D GLB models, icons & fonts: cache-first for instant offline startup
   if (
     url.pathname.includes("/_next/static/") ||
+    url.pathname.includes("/models/") ||
+    url.pathname.endsWith(".glb") ||
     url.pathname.endsWith(".png") ||
     url.pathname.endsWith(".ico") ||
     url.pathname.endsWith(".woff2") ||
     url.pathname.endsWith("/manifest.webmanifest")
   ) {
     event.respondWith(
-      caches.match(request).then(
+      caches.match(request, { ignoreSearch: true }).then(
         (cached) =>
           cached ||
           fetch(request).then((response) => {
@@ -93,6 +107,9 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request))
+      .catch(async () => {
+        const cached = await caches.match(request, { ignoreSearch: true });
+        return cached || Response.error();
+      })
   );
 });
