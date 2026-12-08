@@ -406,13 +406,13 @@ export function ReadyKitAiDrawer({ onNavigateTab }: ReadyKitAiDrawerProps) {
           data-quake-surface="true"
           onMouseEnter={() => setFabHovered(true)}
           onMouseLeave={() => setFabHovered(false)}
-          className="no-print pointer-events-none fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex items-end sm:right-6 sm:bottom-6"
+          className="no-print pointer-events-none fixed right-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 flex items-end sm:right-6 sm:bottom-6"
         >
           <button
             type="button"
             onClick={openDrawer}
             aria-label="Open ReadyKit AI Assistant"
-            className="pointer-events-auto -mr-3 -mb-2 h-[92px] w-[92px] shrink-0 cursor-pointer bg-transparent p-0 transition-transform active:scale-95 focus:outline-none sm:-mr-3.5 sm:-mb-2.5 sm:h-[104px] sm:w-[104px]"
+            className="pointer-events-auto -mr-2.5 -mb-1.5 h-[66px] w-[66px] shrink-0 cursor-pointer bg-transparent p-0 transition-transform active:scale-95 focus:outline-none sm:-mr-3.5 sm:-mb-2.5 sm:h-[104px] sm:w-[104px]"
           >
             <AiCompanionRobot3DViewer
               isHovered={fabHovered}
@@ -424,7 +424,7 @@ export function ReadyKitAiDrawer({ onNavigateTab }: ReadyKitAiDrawerProps) {
             type="button"
             onClick={openDrawer}
             aria-label="Open ReadyKit AI Assistant"
-            className="pointer-events-auto group relative inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-full bg-amber-500 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg ring-1 ring-amber-400/50 transition-transform hover:bg-amber-400 active:scale-[0.97]"
+            className="pointer-events-auto group relative inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 shadow-lg ring-1 ring-amber-400/50 transition-transform hover:bg-amber-400 active:scale-[0.97] sm:min-h-[48px] sm:gap-2 sm:px-4 sm:py-3 sm:text-sm"
           >
             {!hasOpenedOnce ? (
               ["0s", "0.7s", "1.4s"].map((delay) => (
@@ -460,7 +460,7 @@ export function ReadyKitAiDrawer({ onNavigateTab }: ReadyKitAiDrawerProps) {
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className={`flex h-[86vh] w-full flex-col overflow-hidden rounded-t-2xl border border-hairline bg-surface text-primary shadow-2xl sm:h-[620px] sm:max-h-[88vh] sm:max-w-md sm:rounded-2xl ${
+            className={`flex h-[88dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-hairline bg-surface text-primary shadow-2xl sm:h-[620px] sm:max-h-[88vh] sm:max-w-md sm:rounded-2xl ${
               isClosing ? "anim-drawer-panel-out" : "anim-drawer-panel"
             }`}
           >

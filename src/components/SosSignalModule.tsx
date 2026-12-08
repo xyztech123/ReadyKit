@@ -490,7 +490,7 @@ export function SosSignalModule({ stopSignalRef }: SosSignalModuleProps) {
               isActive={beaconActive}
               isLit={beaconStrobeLit}
               torchMode={torchOpen}
-              className="h-[200px] w-full sm:h-[225px]"
+              className="mx-auto h-[205px] w-full max-w-[300px] sm:h-[225px] sm:max-w-none"
             />
           </div>
         </div>

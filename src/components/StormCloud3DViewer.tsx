@@ -84,7 +84,9 @@ export function StormCloud3DViewer({
       return () => window.cancelAnimationFrame(id);
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.5 : 2)
+    );
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -133,6 +135,7 @@ export function StormCloud3DViewer({
     controls.maxPolarAngle = Math.PI * 0.78;
     controls.autoRotate = !prefersReduced;
     controls.autoRotateSpeed = 0.45;
+    renderer.domElement.style.touchAction = "pan-y";
 
     const onControlStart = () => {
       controls.autoRotate = false;
@@ -207,12 +210,20 @@ export function StormCloud3DViewer({
       }
     );
 
+    const BASE_FOV = 32;
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const w = Math.max(entry.contentRect.width, 1);
-        const h = Math.max(entry.contentRect.height, 1);
-        camera.aspect = w / h;
+        const w = entry.contentRect.width;
+        const h = entry.contentRect.height;
+        if (w < 2 || h < 2) continue;
+        const aspect = w / h;
+        camera.aspect = aspect;
+        camera.fov =
+          aspect < 1.15 ? Math.min(46, BASE_FOV / Math.max(aspect / 1.15, 0.74)) : BASE_FOV;
         camera.updateProjectionMatrix();
+        renderer.setPixelRatio(
+          Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.5 : 2)
+        );
         renderer.setSize(w, h, false);
       }
     });
@@ -224,6 +235,10 @@ export function StormCloud3DViewer({
     const animate = (now: number) => {
       if (disposed) return;
       rafId = window.requestAnimationFrame(animate);
+      if (document.hidden || container.clientWidth === 0 || container.clientHeight === 0) {
+        lastTime = now;
+        return;
+      }
 
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;

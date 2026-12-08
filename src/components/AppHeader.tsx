@@ -214,7 +214,7 @@ export function AppHeader({ activeTab, onTabChange }: AppHeaderProps) {
               <h1 className="text-base font-semibold tracking-tight text-primary sm:text-lg">
                 ReadyKit
               </h1>
-              <p className="truncate text-[11px] text-muted sm:text-xs">
+              <p className="hidden truncate text-[11px] text-muted sm:block sm:text-xs">
                 AI Survival Calculator, Voice First-Aid, QR ID, Calls &amp; SOS
               </p>
             </div>
@@ -251,10 +251,11 @@ export function AppHeader({ activeTab, onTabChange }: AppHeaderProps) {
               <button
                 type="button"
                 onClick={handleInstallClick}
-                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border border-amber-400/70 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 active:scale-[0.98] dark:border-amber-500/50 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25"
+                className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border border-amber-400/70 bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 active:scale-[0.98] dark:border-amber-500/50 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25 sm:px-3"
               >
                 <Download className="h-3.5 w-3.5" />
-                <span>Install App</span>
+                <span className="sm:hidden">Install</span>
+                <span className="hidden sm:inline">Install App</span>
               </button>
             )}
           </div>

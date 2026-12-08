@@ -143,7 +143,9 @@ export function AiCalculatorRobot3DViewer({
       return () => window.cancelAnimationFrame(id);
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.5 : 2)
+    );
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.08;
@@ -151,7 +153,6 @@ export function AiCalculatorRobot3DViewer({
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.cursor = "grab";
-    renderer.domElement.style.touchAction = "pan-y";
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -187,6 +188,8 @@ export function AiCalculatorRobot3DViewer({
     controls.maxPolarAngle = Math.PI * 0.65;
     controls.target.set(0, 0.01, 0);
     controls.update();
+    // Apply after OrbitControls constructor, which otherwise resets touchAction to "none".
+    renderer.domElement.style.touchAction = "pan-y";
 
     const onControlStart = () => {
       renderer.domElement.style.cursor = "grabbing";
@@ -217,7 +220,7 @@ export function AiCalculatorRobot3DViewer({
         const size = box.getSize(new THREE.Vector3());
         const center = box.getCenter(new THREE.Vector3());
         const maxDim = Math.max(size.x, size.y, size.z, 0.001);
-        const scaleFactor = 0.30 / maxDim;
+        const scaleFactor = 0.265 / maxDim;
 
         model.position.sub(center).multiplyScalar(scaleFactor);
         model.scale.setScalar(scaleFactor);
@@ -302,11 +305,19 @@ export function AiCalculatorRobot3DViewer({
       }
     );
 
+    const BASE_FOV = 34;
     const resize = () => {
-      const w = container.clientWidth || 240;
-      const h = container.clientHeight || 200;
-      camera.aspect = w / h;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w < 2 || h < 2) return;
+      const aspect = w / h;
+      camera.aspect = aspect;
+      camera.fov =
+        aspect < 1.15 ? Math.min(46, BASE_FOV / Math.max(aspect / 1.15, 0.74)) : BASE_FOV;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.5 : 2)
+      );
       renderer.setSize(w, h, false);
     };
 
@@ -343,6 +354,10 @@ export function AiCalculatorRobot3DViewer({
 
     const animate = (now: number) => {
       rafId = window.requestAnimationFrame(animate);
+      if (document.hidden || container.clientWidth === 0 || container.clientHeight === 0) {
+        prevTime = now;
+        return;
+      }
       const dt = Math.min((now - prevTime) / 1000, 0.05);
       prevTime = now;
       const t = now * 0.001;

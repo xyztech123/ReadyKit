@@ -96,8 +96,8 @@ export function AapdaWorkspace() {
           onTabChange={handleTabChange}
         />
 
-        {/* Keep all 4 modules mounted so switching main tabs preserves sub-steps, inputs, and timers */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-7">
+        {/* Keep all modules mounted so switching main tabs preserves sub-steps, inputs, and timers */}
+        <main className="mx-auto w-full max-w-6xl flex-1 px-3.5 py-4 pb-[max(6.25rem,calc(env(safe-area-inset-bottom)+5.25rem))] sm:px-8 sm:py-7 sm:pb-12">
           <div className={activeTab === "survival" ? "block anim-panel-enter" : "hidden"}>
             <SurvivalCalculatorModule onNavigateTab={handleTabChange} />
           </div>

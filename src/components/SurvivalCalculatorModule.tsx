@@ -620,7 +620,7 @@ export function SurvivalCalculatorModule({ onNavigateTab }: SurvivalCalculatorMo
                 <AiCalculatorRobot3DViewer
                   isCalculating={isCalculatingSupplies}
                   calcStage={supplyCalcStage}
-                  className="h-[185px] w-full sm:h-[205px]"
+                  className="mx-auto h-[196px] w-full max-w-[300px] sm:h-[210px] sm:max-w-none"
                 />
               </div>
             </div>
@@ -863,7 +863,7 @@ export function SurvivalCalculatorModule({ onNavigateTab }: SurvivalCalculatorMo
                 timerProgressPct={timerProgressPct}
                 timerRunning={timerRunning}
                 timerDone={timerDone}
-                className="h-[170px] w-full sm:h-[188px]"
+                className="mx-auto h-[192px] w-full max-w-[300px] sm:h-[200px] sm:max-w-none"
               />
             </div>
           </div>
@@ -1393,14 +1393,14 @@ export function SurvivalCalculatorModule({ onNavigateTab }: SurvivalCalculatorMo
                 <FirstAidKit3DViewer
                   packedCount={packedCount}
                   readinessPct={packedPct}
-                  className="h-[144px] w-full sm:h-[156px]"
+                  className="mx-auto h-[160px] w-full max-w-[300px] sm:h-[164px] sm:max-w-none"
                 />
               </div>
             </div>
           </div>
 
           {/* Filter Pills */}
-          <div className="mt-5 flex items-center gap-2">
+          <div className="mt-5 flex flex-wrap items-center gap-2">
             {(
               [
                 { id: "all", label: `All (${checklist.length})` },

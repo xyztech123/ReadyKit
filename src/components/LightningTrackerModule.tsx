@@ -260,7 +260,7 @@ export function LightningTrackerModule() {
                 zone={stormZone}
                 isTiming={isTiming}
                 flashTrigger={flashPingKey}
-                className="h-[156px] w-full sm:h-[178px]"
+                className="mx-auto h-[176px] w-full max-w-[300px] sm:h-[186px] sm:max-w-none"
               />
             </div>
           </div>

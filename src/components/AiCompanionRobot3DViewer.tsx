@@ -121,7 +121,9 @@ export function AiCompanionRobot3DViewer({
       return () => window.cancelAnimationFrame(id);
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.5 : 2)
+    );
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.1;
@@ -129,6 +131,7 @@ export function AiCompanionRobot3DViewer({
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.pointerEvents = "none";
+    renderer.domElement.style.touchAction = "manipulation";
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -254,10 +257,14 @@ export function AiCompanionRobot3DViewer({
     }
 
     const resize = () => {
-      const w = container.clientWidth || 88;
-      const h = container.clientHeight || 88;
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+      if (w < 2 || h < 2) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, window.innerWidth < 640 ? 1.5 : 2)
+      );
       renderer.setSize(w, h, false);
     };
 
@@ -282,6 +289,10 @@ export function AiCompanionRobot3DViewer({
 
     const animate = (now: number) => {
       rafId = window.requestAnimationFrame(animate);
+      if (document.hidden || container.clientWidth === 0 || container.clientHeight === 0) {
+        prevTime = now;
+        return;
+      }
       const dt = Math.min((now - prevTime) / 1000, 0.05);
       prevTime = now;
       const t = now * 0.001;
